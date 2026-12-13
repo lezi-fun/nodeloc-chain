@@ -11,7 +11,7 @@
   DEPLOYER_WALLET_DIR   部署者钱包目录（含 data/keystore/ 与 password.txt）
   REGISTRAR_ADDRESS  注册合约地址（默认现行合约）
   OWNER_ADDRESS      可选，部署后剩余余额扫回地址
-  NODELOC_RPC        RPC 地址（默认 https://nl-rpc.lezi.chat）
+  NODELOC_RPC        RPC 地址（默认 https://rpc.nloc.cc）
 
 私钥只在进程内解密，不打印、不落盘。
 """
@@ -29,7 +29,7 @@ from eth_utils import keccak
 BASE = os.path.dirname(os.path.abspath(__file__))
 # 部署钱包 keystore 目录与密码文件通过环境变量传入，不要写死在代码里
 WALLET_DIR = os.environ.get("DEPLOYER_WALLET_DIR", "")
-RPC = os.environ.get("NODELOC_RPC", "https://nl-rpc.lezi.chat")
+RPC = os.environ.get("NODELOC_RPC", "https://rpc.nloc.cc")
 CHAIN_ID = 20261212
 DEPLOYER = os.environ.get("DEPLOYER_ADDRESS", "")
 REGISTRAR = os.environ.get(

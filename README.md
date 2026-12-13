@@ -17,13 +17,14 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 | 代币 | NLOC |
 | chainId / networkId | 20261212 |
 | 共识 | Ethash PoW，区块奖励 0.02 NLOC/块 |
-| RPC | https://nl-rpc.lezi.chat |
-| 一键添加网络 | https://nl-rpc.lezi.chat/add（在钱包浏览器打开） |
-| 域名认领/抢注 | https://nl-rpc.lezi.chat/names |
-| 区块浏览器 | https://nl-explorer.lezi.chat |
-| 代币图标 | https://nl-rpc.lezi.chat/icon.png（SVG 版 /icon.svg） |
+| RPC | https://rpc.nloc.cc |
+| 一键添加网络 | https://rpc.nloc.cc/add（在钱包浏览器打开） |
+| 域名认领/抢注 | https://rpc.nloc.cc/names |
+| 区块浏览器 | https://explorer.nloc.cc |
+| 代币图标 | https://rpc.nloc.cc/icon.png（SVG 版 /icon.svg） |
 | 种子节点 enode | `enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303` |
 | 域名注册合约 | `0xbbb6ced77842c01a820cc04c698723166ca3889c` |
+| 域名解析合约 | `0x10f01e288c4bbb4937b048cdc114df23b720aa8b` |
 | 域名解析网关 | `名字.nloc.cc`（.loc）/ `名字_nl.nloc.cc`（.nodeloc） |
 
 添加网络最简单：在钱包（MetaMask/OKX/Trust/TokenPocket 等）内置浏览器打开
@@ -89,7 +90,7 @@ ETHERBASE=0x你的地址 THREADS=2 ./mine.sh
   有效期 365 天可续费。价格按长度：3 字符 1000 / 4 字符 500 / 5+ 字符 100 NLOC。
   与 `.nodeloc` 独立，`alice.loc` 和 `alice.nodeloc` 可以是不同的人。
 
-认领/抢注/转让/续费都在 https://nl-rpc.lezi.chat/names 操作（钱包浏览器打开）。
+认领/抢注/转让/续费都在 https://rpc.nloc.cc/names 操作（钱包浏览器打开）。
 
 ### 域名解析与主页链接
 

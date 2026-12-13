@@ -228,11 +228,11 @@ td.k{color:#9aa0a6;white-space:nowrap;width:110px}
 def page(title, body):
     return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)} · NodeLoc 区块浏览器</title><link rel="icon" href="https://nl-rpc.lezi.chat/icon.svg" type="image/svg+xml"><style>{CSS}</style></head>
+<title>{esc(title)} · NodeLoc 区块浏览器</title><link rel="icon" href="https://rpc.nloc.cc/icon.svg" type="image/svg+xml"><style>{CSS}</style></head>
 <body><div class="wrap">
-<h1><a href="/" style="color:#e8eaed;display:flex;align-items:center;gap:10px"><img src="https://nl-rpc.lezi.chat/icon.svg" alt="NLOC" style="width:34px;height:34px">NodeLoc 区块浏览器</a></h1>
+<h1><a href="/" style="color:#e8eaed;display:flex;align-items:center;gap:10px"><img src="https://rpc.nloc.cc/icon.svg" alt="NLOC" style="width:34px;height:34px">NodeLoc 区块浏览器</a></h1>
 <div class="sub">社区链测试网 · 代币 NLOC · chainId 20261212 ·
-<a href="https://nl-rpc.lezi.chat/add">一键添加网络到钱包</a></div>
+<a href="https://rpc.nloc.cc/add">一键添加网络到钱包</a></div>
 <form class="search" action="/search" method="get">
 <input name="q" placeholder="搜索地址 / 交易哈希 / 区块号" autocomplete="off">
 <button type="submit">搜索</button></form>

@@ -48,6 +48,8 @@ claimSigner 用 EIP-712（`eth_signTypedData_v4`）对结构化数据签名，
 
 ## 解析合约 NodeLocResolver
 
+现行合约地址：`0x10f01e288c4bbb4937b048cdc114df23b720aa8b`
+
 `NodeLocResolver.sol` 与注册合约分离部署，只存域名的主页链接记录，
 持有权每次现查注册合约，不复制注册状态：
 

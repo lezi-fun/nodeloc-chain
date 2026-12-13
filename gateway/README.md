@@ -39,8 +39,8 @@ curl http://127.0.0.1:18081/healthz
 | `REGISTRAR_ADDRESS` | 现行注册合约 | 注册合约地址 |
 | `RESOLVER_ADDRESS` | 空 | Resolver 合约地址；为空（未部署）时只显示状态页、不跳转 |
 | `BIND` / `PORT` | `127.0.0.1` / `18081` | 监听地址与端口 |
-| `NAMES_URL` | `https://nl-rpc.lezi.chat/names` | 状态页引导去的域名管理页 |
-| `EXPLORER_URL` | `https://nl-explorer.lezi.chat` | 持有者地址链接的区块浏览器 |
+| `NAMES_URL` | `https://rpc.nloc.cc/names` | 状态页引导去的域名管理页 |
+| `EXPLORER_URL` | `https://explorer.nloc.cc` | 持有者地址链接的区块浏览器 |
 
 ## systemd 示例
 
