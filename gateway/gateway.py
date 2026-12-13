@@ -75,6 +75,9 @@ LABEL_RE = re.compile(r"^[a-z0-9-]{3,32}$")
 HOST_NL_RE = re.compile(r"^([^.]+)_nl\.(?:nloc\.cc|localhost)$")
 HOST_LOC_RE = re.compile(r"^([^.]+)\.(?:nloc\.cc|localhost)$")
 HOST_OLD_RE = re.compile(r"^([^.]+)\.(nodeloc|loc)\.(?:lezi\.chat|localhost)$")
+# 直达形式：设备 DNS 指向 NodeLoc DNS 服务器时，浏览器直接访问
+# alice.loc / alice.nodeloc，Host 即链上域名本身（仅 HTTP，无合法证书）。
+HOST_DIRECT_RE = re.compile(r"^([^.]+)\.(nodeloc|loc)$")
 ROOT_HOSTS = {"nloc.cc", "www.nloc.cc"}
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
@@ -465,7 +468,7 @@ class Handler(BaseHTTPRequestHandler):
         if match:
             label, namespace = match.group(1), "nodeloc"
         else:
-            match = HOST_OLD_RE.match(host)
+            match = HOST_OLD_RE.match(host) or HOST_DIRECT_RE.match(host)
             if match:
                 label, namespace = match.group(1), match.group(2)
             else:
