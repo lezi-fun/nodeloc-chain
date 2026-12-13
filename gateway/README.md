@@ -2,8 +2,9 @@
 
 零依赖 Python（仅标准库）小服务，把链上域名映射成可访问的网页地址：
 
-- `alice.nodeloc.lezi.chat` → 解析 `alice.nodeloc`（身份名）
-- `alice.loc.lezi.chat` → 解析 `alice.loc`（抢注名）
+- `alice_nl.nloc.cc` → 解析 `alice.nodeloc`（身份名，下划线区分）
+- `alice.nloc.cc` → 解析 `alice.loc`（抢注名）
+- 兼容旧形式 `alice.nodeloc.lezi.chat` / `alice.loc.lezi.chat`；根域与 www 显示说明页
 
 行为：查注册合约得到持有者，再查 Resolver 合约的主页链接记录
 （`getRecord(uint8, string)`，0 = `.nodeloc`、1 = `.loc`；仅当记录
@@ -25,7 +26,7 @@ RPC_URL=http://127.0.0.1:8545 RESOLVER_ADDRESS=0x... python3 gateway.py
 本地测试（用 `.localhost` 后缀或伪造 Host 头）：
 
 ```bash
-curl -H 'Host: alice.loc.lezi.chat' http://127.0.0.1:18081/
+curl -H 'Host: alice.nloc.cc' http://127.0.0.1:18081/
 curl -H 'Host: alice.nodeloc.localhost' http://127.0.0.1:18081/
 curl http://127.0.0.1:18081/healthz
 ```
@@ -66,12 +67,12 @@ WantedBy=multi-user.target
 
 ## Caddy 通配符示例
 
-DNS 先加通配符记录 `*.nodeloc.lezi.chat`、`*.loc.lezi.chat`
+DNS 先加通配符记录 `*.nloc.cc`（及根域、www）
 指向服务器。通配符证书必须走 DNS-01 挑战（需要对应 DNS 服务商的
 Caddy 插件），示例：
 
 ```caddyfile
-*.nodeloc.lezi.chat, *.loc.lezi.chat {
+nloc.cc, www.nloc.cc, *.nloc.cc {
 	tls {
 		dns <dns-provider> <api-token>
 	}

@@ -2,8 +2,10 @@
 """NodeLoc 域名解析网关：把 xxx.nodeloc / xxx.loc 映射到链上记录的主页链接。
 
 零依赖（仅 Python 标准库）。部署形态：反向代理把通配符域名
-*.nodeloc.lezi.chat / *.loc.lezi.chat 转发到本服务，本服务按 Host 头
+*.nloc.cc（兼容旧 *.loc.lezi.chat / *.nodeloc.lezi.chat）
+转发到本服务，本服务按 Host 头
 取出 label 与命名空间，查注册合约的持有者，再查 Resolver 合约的
+映射：alice.loc -> alice.nloc.cc；alice.nodeloc -> alice_nl.nloc.cc。
 URL 记录：有有效记录则 302 跳转，没有则返回状态页（已注册未设置 /
 未认领 / 未注册 / 已过期）。
 
@@ -65,8 +67,15 @@ RESERVED = {
     "api", "forum", "energy", "wallet", "help", "system",
 }
 LABEL_RE = re.compile(r"^[a-z0-9-]{3,32}$")
-# alice.nodeloc.lezi.chat / alice.loc.lezi.chat；.localhost 后缀便于本地测试。
-HOST_RE = re.compile(r"^([^.]+)\.(nodeloc|loc)\.(?:lezi\.chat|localhost)$")
+# 映射：alice.loc -> alice.nloc.cc；alice.nodeloc -> alice_nl.nloc.cc
+# （下划线区分身份名；链上 label 不含下划线，无歧义。含连字符的
+# alice-nl.nloc.cc 是 alice-nl.loc，不要误判）。
+# 兼容旧形式 alice.loc.lezi.chat / alice.nodeloc.lezi.chat；
+# .localhost 后缀便于本地测试（alice.localhost / alice_nl.localhost）。
+HOST_NL_RE = re.compile(r"^([^.]+)_nl\.(?:nloc\.cc|localhost)$")
+HOST_LOC_RE = re.compile(r"^([^.]+)\.(?:nloc\.cc|localhost)$")
+HOST_OLD_RE = re.compile(r"^([^.]+)\.(nodeloc|loc)\.(?:lezi\.chat|localhost)$")
+ROOT_HOSTS = {"nloc.cc", "www.nloc.cc"}
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
 
@@ -377,6 +386,19 @@ def status_page(namespace, label, info):
     return page(domain, body)
 
 
+def info_page():
+    """根域 / www 的网关说明页。"""
+    body = ("<h1>nloc.cc</h1>"
+            '<p class="sub">NodeLoc 链域名解析网关。</p>'
+            '<div class="row">链上域名这样访问：</div>'
+            '<div class="row mono">alice.loc → alice.nloc.cc</div>'
+            '<div class="row mono">alice.nodeloc → alice_nl.nloc.cc</div>'
+            '<p class="note">域名主人在链上设置主页链接后，访问对应地址'
+            "会自动跳转；未设置或未注册时显示状态与注册引导。</p>"
+            + names_button("去域名管理页"))
+    return page("nloc.cc", body)
+
+
 def error_page(title, heading, text, button_text=None):
     body = f"<h1>{esc(heading)}</h1><p class=\"sub\">{esc(text)}</p>"
     if button_text:
@@ -436,15 +458,28 @@ class Handler(BaseHTTPRequestHandler):
 
         host = (self.headers.get("Host") or "").strip().lower()
         host = host.split(":")[0].rstrip(".")
-        match = HOST_RE.match(host)
+        if host in ROOT_HOSTS:
+            self._send(200, info_page(), cacheable=True)
+            return
+        match = HOST_NL_RE.match(host)
+        if match:
+            label, namespace = match.group(1), "nodeloc"
+        else:
+            match = HOST_OLD_RE.match(host)
+            if match:
+                label, namespace = match.group(1), match.group(2)
+            else:
+                match = HOST_LOC_RE.match(host)
+                if match:
+                    label, namespace = match.group(1), "loc"
         if not match:
             self._send(404, error_page(
                 "无法识别的域名", "无法识别的域名",
-                "本网关只解析 alice.nodeloc.lezi.chat / alice.loc.lezi.chat "
-                "形式的域名（alice 换成要访问的名字）。",
+                "本网关只解析 alice.nloc.cc（alice.loc）/ "
+                "alice_nl.nloc.cc（alice.nodeloc）形式的域名"
+                "（alice 换成要访问的名字）。",
                 button_text="去域名管理页"))
             return
-        label, namespace = match.group(1), match.group(2)
         if (not LABEL_RE.match(label) or label.startswith("-")
                 or label.endswith("-") or label in RESERVED):
             shown = label[:64]

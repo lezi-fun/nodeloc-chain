@@ -24,7 +24,7 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 | 代币图标 | https://nl-rpc.lezi.chat/icon.png（SVG 版 /icon.svg） |
 | 种子节点 enode | `enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303` |
 | 域名注册合约 | `0xbbb6ced77842c01a820cc04c698723166ca3889c` |
-| 域名解析网关 | `名字.nodeloc.lezi.chat` / `名字.loc.lezi.chat` |
+| 域名解析网关 | `名字.nloc.cc`（.loc）/ `名字_nl.nloc.cc`（.nodeloc） |
 
 添加网络最简单：在钱包（MetaMask/OKX/Trust/TokenPocket 等）内置浏览器打开
 一键添加页点按钮。手动添加：网络名 NodeLoc，RPC 填上表地址，
@@ -96,7 +96,7 @@ ETHERBASE=0x你的地址 THREADS=2 ./mine.sh
 持有域名后，可在域名页给域名设置一条主页链接（http/https 网址，
 记录存在独立的解析合约 `contracts/NodeLocResolver.sol`，仅当前持有者可设置，
 转让或 `.loc` 过期后旧记录自动失效）。设置后访问
-`名字.nodeloc.lezi.chat` 或 `名字.loc.lezi.chat` 会跳转到该网址；
+`名字.nloc.cc`（.loc）或 `名字_nl.nloc.cc`（.nodeloc）会跳转到该网址；
 未设置时显示域名状态页（持有者、到期时间与设置引导）。
 跳转目标由域名持有者自行设置，请自行核对目标网址。
 
