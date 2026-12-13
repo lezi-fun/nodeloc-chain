@@ -19,3 +19,4 @@ __pycache__/
 contracts/build/
 contracts/testchain/
 *.bak-*
+contracts/testchain-resolver/

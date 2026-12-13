@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+"""NodeLoc 域名解析网关：把 xxx.nodeloc / xxx.loc 映射到链上记录的主页链接。
+
+零依赖（仅 Python 标准库）。部署形态：反向代理把通配符域名
+*.nodeloc.lezi.chat / *.loc.lezi.chat 转发到本服务，本服务按 Host 头
+取出 label 与命名空间，查注册合约的持有者，再查 Resolver 合约的
+URL 记录：有有效记录则 302 跳转，没有则返回状态页（已注册未设置 /
+未认领 / 未注册 / 已过期）。
+
+环境变量：
+  RPC_URL           节点 JSON-RPC 地址（默认 http://127.0.0.1:8545）
+  REGISTRAR_ADDRESS 注册合约地址（默认现行合约）
+  RESOLVER_ADDRESS  Resolver 合约地址；可为空（未部署时只显示状态页）
+  BIND / PORT       监听地址与端口（默认 127.0.0.1:18081）
+  NAMES_URL         域名管理页地址（默认 https://nl-rpc.lezi.chat/names）
+  EXPLORER_URL      区块浏览器地址（默认 https://nl-explorer.lezi.chat）
+
+Resolver 接口（独立合约）：getRecord(uint8 namespace, string label)
+returns (string)，namespace 0 = .nodeloc，1 = .loc；仅当记录设置者
+仍为域名当前持有者时返回 URL，否则返回空串。
+"""
+import html
+import http.client
+import json
+import os
+import re
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+RPC_URL = os.environ.get("RPC_URL", "http://127.0.0.1:8545")
+REGISTRAR_ADDRESS = os.environ.get(
+    "REGISTRAR_ADDRESS", "0xbbb6ced77842c01a820cc04c698723166ca3889c")
+RESOLVER_ADDRESS = os.environ.get("RESOLVER_ADDRESS", "").strip()
+BIND = os.environ.get("BIND", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "18081"))
+NAMES_URL = os.environ.get("NAMES_URL", "https://nl-rpc.lezi.chat/names")
+EXPLORER_URL = os.environ.get("EXPLORER_URL", "https://nl-explorer.lezi.chat")
+
+CACHE_TTL = 15  # 秒；短缓存防刷 RPC，记录变更最多延迟这么久生效
+RPC_TIMEOUT = 8
+MAX_URL_LEN = 2048
+ZERO_ADDRESS = "0x" + "0" * 40
+CST = timezone(timedelta(hours=8))
+
+# 函数选择器 = keccak256(函数签名) 前 4 字节。开发时用纯 Python
+# Keccak-256 实现算好后硬编码（hashlib.sha3_256 是 NIST SHA3，
+# 不是 Keccak，不能用来算选择器）；运行时零依赖。
+# 已用已知向量校验实现（keccak256("")、transfer/balanceOf 选择器），
+# 并对链上注册合约实测：priceOf/resolveLoc/locExpiry 均正常返回。
+SEL_RESOLVE_IDENTITY = "0xf5beea5c"  # resolveIdentity(string) -> address
+SEL_RESOLVE_LOC = "0x228c5f58"       # resolveLoc(string) -> address
+SEL_LOC_EXPIRY = "0x42442a83"        # locExpiry(string) -> uint64
+SEL_PRICE_OF = "0xab9a78df"          # priceOf(string) -> uint256
+SEL_GET_RECORD = "0x6927a30a"        # getRecord(uint8,string) -> string
+
+# 与注册合约构造函数一致的保留名，两个命名空间都不可注册。
+RESERVED = {
+    "nodeloc", "admin", "official", "support", "root", "www",
+    "api", "forum", "energy", "wallet", "help", "system",
+}
+LABEL_RE = re.compile(r"^[a-z0-9-]{3,32}$")
+# alice.nodeloc.lezi.chat / alice.loc.lezi.chat；.localhost 后缀便于本地测试。
+HOST_RE = re.compile(r"^([^.]+)\.(nodeloc|loc)\.(?:lezi\.chat|localhost)$")
+ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+
+
+def _check_config():
+    if not ADDRESS_RE.match(REGISTRAR_ADDRESS):
+        raise SystemExit(f"REGISTRAR_ADDRESS 不是合法地址: {REGISTRAR_ADDRESS!r}")
+    if RESOLVER_ADDRESS and not ADDRESS_RE.match(RESOLVER_ADDRESS):
+        raise SystemExit(f"RESOLVER_ADDRESS 不是合法地址: {RESOLVER_ADDRESS!r}")
+    for name, url in (("NAMES_URL", NAMES_URL), ("EXPLORER_URL", EXPLORER_URL)):
+        if urlparse(url).scheme not in ("http", "https"):
+            raise SystemExit(f"{name} 必须是 http/https 地址: {url!r}")
+
+
+# ----------------------------------------------------------------------
+# ABI 编解码（手写，仅 string / uint8 参数与 address / uint / string 返回）
+# ----------------------------------------------------------------------
+
+def _word(value):
+    return value.to_bytes(32, "big")
+
+
+def encode_string_arg(label):
+    """单个 string 参数的 ABI 编码（不含选择器）。"""
+    data = label.encode()
+    pad = (32 - len(data) % 32) % 32
+    return _word(32) + _word(len(data)) + data + b"\x00" * pad
+
+
+def encode_uint8_string_args(namespace, label):
+    """(uint8, string) 参数的 ABI 编码（不含选择器）。"""
+    data = label.encode()
+    pad = (32 - len(data) % 32) % 32
+    return _word(namespace) + _word(64) + _word(len(data)) + data + b"\x00" * pad
+
+
+class RpcError(Exception):
+    pass
+
+
+def eth_call(to, data_hex):
+    """eth_call 并返回原始返回字节；传输错误重试一次，RPC 错误直接抛。"""
+    body = json.dumps({
+        "jsonrpc": "2.0", "id": 1, "method": "eth_call",
+        "params": [{"to": to, "data": data_hex}, "latest"],
+    }).encode()
+    last_err = None
+    for _ in range(2):
+        try:
+            req = urllib.request.Request(
+                RPC_URL, data=body,
+                headers={"Content-Type": "application/json",
+                         "User-Agent": "nodeloc-gateway/1.0"})
+            with urllib.request.urlopen(req, timeout=RPC_TIMEOUT) as resp:
+                payload = resp.read()
+            break
+        except http.client.IncompleteRead as e:
+            # 响应体被截断时，若已收到的部分本身是完整 JSON 就直接用。
+            try:
+                payload = e.partial
+                json.loads(payload)
+                break
+            except Exception:
+                last_err = e
+        except (urllib.error.URLError, OSError) as e:
+            last_err = e
+    else:
+        raise RpcError(f"RPC 请求失败: {last_err}")
+    try:
+        data = json.loads(payload)
+    except ValueError as e:
+        raise RpcError(f"RPC 返回非 JSON: {e}")
+    if "error" in data:
+        raise RpcError(f"RPC 错误: {data['error']}")
+    result = data.get("result")
+    if not isinstance(result, str) or not result.startswith("0x"):
+        raise RpcError(f"RPC 返回异常: {result!r}")
+    try:
+        return bytes.fromhex(result[2:])
+    except ValueError:
+        raise RpcError("RPC 返回非 hex")
+
+
+def decode_address(raw):
+    if len(raw) < 32:
+        raise RpcError("address 返回长度不足")
+    return "0x" + raw[12:32].hex()
+
+
+def decode_uint(raw):
+    if len(raw) < 32:
+        raise RpcError("uint 返回长度不足")
+    return int.from_bytes(raw[:32], "big")
+
+
+def decode_string(raw):
+    if len(raw) < 64:
+        raise RpcError("string 返回长度不足")
+    offset = int.from_bytes(raw[:32], "big")
+    if offset + 32 > len(raw):
+        raise RpcError("string 偏移越界")
+    length = int.from_bytes(raw[offset:offset + 32], "big")
+    if length > 4096 or offset + 32 + length > len(raw):
+        raise RpcError("string 长度越界")
+    try:
+        return raw[offset + 32:offset + 32 + length].decode("utf-8")
+    except UnicodeDecodeError:
+        raise RpcError("string 不是合法 UTF-8")
+
+
+def call_string_arg(selector, label):
+    return eth_call(REGISTRAR_ADDRESS,
+                    selector + encode_string_arg(label).hex())
+
+
+# ----------------------------------------------------------------------
+# 链上查询 + 短缓存
+# ----------------------------------------------------------------------
+
+_cache = {}
+_cache_lock = threading.Lock()
+
+
+def lookup(namespace, label):
+    """返回 dict(holder, expiry, price_wei, record_url, record_invalid)。
+
+    namespace: "nodeloc"（身份名）或 "loc"（抢注名）。
+    holder 为零地址表示未认领/未注册/已过期（resolveLoc 过期返回零）。
+    """
+    key = (namespace, label)
+    now = time.time()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit and hit[0] > now:
+            return hit[1]
+
+    if namespace == "nodeloc":
+        holder = decode_address(call_string_arg(SEL_RESOLVE_IDENTITY, label))
+        expiry = 0
+    else:
+        holder = decode_address(call_string_arg(SEL_RESOLVE_LOC, label))
+        expiry = decode_uint(call_string_arg(SEL_LOC_EXPIRY, label))
+
+    record_url = ""
+    record_invalid = False
+    if holder != ZERO_ADDRESS and RESOLVER_ADDRESS:
+        ns_id = 0 if namespace == "nodeloc" else 1
+        raw = eth_call(RESOLVER_ADDRESS,
+                       SEL_GET_RECORD
+                       + encode_uint8_string_args(ns_id, label).hex())
+        url = decode_string(raw)
+        if url:
+            if valid_record_url(url):
+                record_url = url
+            else:
+                record_invalid = True
+
+    price_wei = None
+    if holder == ZERO_ADDRESS and namespace == "loc":
+        try:
+            price_wei = decode_uint(call_string_arg(SEL_PRICE_OF, label))
+        except RpcError:
+            # priceOf 是纯函数分档价（3 字符 1000 / 4 字符 500 / 5+ 字符
+            # 100 NLOC），链上查不到时用本地分档兜底，不让整页失败。
+            tier = {3: 1000, 4: 500}.get(len(label), 100)
+            price_wei = tier * 10 ** 18
+
+    result = {
+        "holder": holder,
+        "expiry": expiry,
+        "price_wei": price_wei,
+        "record_url": record_url,
+        "record_invalid": record_invalid,
+    }
+    with _cache_lock:
+        if len(_cache) > 10000:
+            _cache.clear()
+        _cache[key] = (now + CACHE_TTL, result)
+    return result
+
+
+def valid_record_url(url):
+    """记录 URL 只允许 http/https，且能安全放进 Location 头。
+
+    拒绝 javascript:/data: 等 scheme、控制字符/空格/反斜杠（防响应头
+    注入与浏览器解析歧义）、非 ASCII（中文域名请用 punycode、路径请
+    百分号编码）、带账号密码的 URL（钓鱼面）、超长 URL。
+    """
+    if not url or len(url) > MAX_URL_LEN:
+        return False
+    if any(ord(c) < 0x21 or ord(c) > 0x7E for c in url):
+        return False
+    if any(c in url for c in '\\"<>{}|^`'):
+        return False
+    try:
+        parts = urlparse(url)
+        _ = parts.port  # 端口非法时抛 ValueError
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https"):
+        return False
+    if not parts.hostname:
+        return False
+    if parts.username or parts.password:
+        return False
+    return True
+
+
+# ----------------------------------------------------------------------
+# 页面
+# ----------------------------------------------------------------------
+
+def esc(value):
+    return html.escape(str(value), quote=True)
+
+
+def fmt_time(ts):
+    return datetime.fromtimestamp(ts, CST).strftime("%Y-%m-%d %H:%M") + " (UTC+8)"
+
+
+def fmt_nloc(wei):
+    whole, frac = divmod(wei, 10 ** 18)
+    if not frac:
+        return f"{whole:,}"
+    return f"{whole:,}." + f"{frac:018d}".rstrip("0")
+
+
+def page(title, body):
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)} · NodeLoc 域名</title>
+<style>
+body{{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+ margin:0;background:#f6f7f9;color:#1c2333}}
+main{{max-width:640px;margin:48px auto;padding:0 20px}}
+.card{{background:#fff;border:1px solid #e3e6ec;border-radius:12px;padding:28px}}
+h1{{font-size:26px;margin:0 0 6px;word-break:break-all}}
+.sub{{color:#667085;margin:0 0 18px}}
+.row{{margin:10px 0;word-break:break-all}}
+.k{{color:#667085}}
+.mono{{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}}
+a{{color:#2563eb;text-decoration:none}}a:hover{{text-decoration:underline}}
+.btn{{display:inline-block;margin-top:18px;background:#2563eb;color:#fff;
+ padding:10px 18px;border-radius:8px}}
+.btn:hover{{text-decoration:none;background:#1d4ed8}}
+.note{{color:#667085;font-size:14px;margin-top:18px}}
+</style></head><body><main><div class="card">{body}</div></main></body></html>"""
+
+
+def names_button(text):
+    return f'<a class="btn" href="{esc(NAMES_URL)}">{esc(text)}</a>'
+
+
+def holder_row(holder):
+    return (f'<div class="row"><span class="k">持有者：</span>'
+            f'<a class="mono" href="{esc(EXPLORER_URL)}/address/{esc(holder)}">'
+            f'{esc(holder)}</a></div>')
+
+
+def status_page(namespace, label, info):
+    """已注册无记录 / 未认领 / 未注册 / 已过期 的状态页（200）。"""
+    domain = f"{label}.{namespace}"
+    holder = info["holder"]
+    expiry = info["expiry"]
+    now = int(time.time())
+    if holder != ZERO_ADDRESS:
+        rows = holder_row(holder)
+        if namespace == "loc" and expiry:
+            days = max(0, (expiry - now) // 86400)
+            rows += (f'<div class="row"><span class="k">到期时间：</span>'
+                     f'{esc(fmt_time(expiry))}（还剩约 {days} 天）</div>')
+        elif namespace == "nodeloc":
+            rows += '<div class="row"><span class="k">有效期：</span>永久（身份名不续费）</div>'
+        if info["record_invalid"]:
+            note = ("域名主人设置了主页链接，但格式无效（仅支持 http/https），"
+                    "网关已忽略该记录。")
+        else:
+            note = "域名主人尚未设置主页链接（或解析记录尚未生效）。"
+        body = (f"<h1>{esc(domain)}</h1>"
+                f'<p class="sub">这个域名已在 NodeLoc 链上注册。</p>'
+                f"{rows}<p class=\"note\">{esc(note)}"
+                f"如果你是域名主人，可以去域名管理页设置主页链接，"
+                f"之后访问本页会自动跳转。</p>"
+                + names_button("去设置主页链接"))
+    elif namespace == "nodeloc":
+        body = (f"<h1>{esc(domain)}</h1>"
+                f'<p class="sub">这个身份名尚未被认领。</p>'
+                f'<p class="note">.nodeloc 是身份名，按 NodeLoc 论坛用户名'
+                f"一对一分配、本人免费认领，不能抢注他人的用户名。"
+                f"如果你就是 {esc(label)} 本人，可以去域名管理页认领。</p>"
+                + names_button("去认领身份名"))
+    else:
+        price = fmt_nloc(info["price_wei"]) if info["price_wei"] is not None else "?"
+        if expiry and expiry <= now:
+            head = "这个域名已过期，可以重新注册。"
+            rows = (f'<div class="row"><span class="k">原到期时间：</span>'
+                    f'{esc(fmt_time(expiry))}</div>')
+        else:
+            head = "这个域名尚未注册，可以抢注。"
+            rows = ""
+        body = (f"<h1>{esc(domain)}</h1>"
+                f'<p class="sub">{esc(head)}</p>{rows}'
+                f'<div class="row"><span class="k">注册价格：</span>'
+                f'{esc(price)} NLOC / 年</div>'
+                f'<p class="note">.loc 先到先得，注册后可设置主页链接，'
+                f"访问本页会自动跳转到你的主页。</p>"
+                + names_button("去注册域名"))
+    return page(domain, body)
+
+
+def error_page(title, heading, text, button_text=None):
+    body = f"<h1>{esc(heading)}</h1><p class=\"sub\">{esc(text)}</p>"
+    if button_text:
+        body += names_button(button_text)
+    return page(title, body)
+
+
+# ----------------------------------------------------------------------
+# HTTP 处理
+# ----------------------------------------------------------------------
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "NodeLocGateway/1.0"
+    sys_version = ""
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s %s\n" % (self.address_string(), fmt % args))
+
+    def _send(self, code, body, content_type="text/html; charset=utf-8",
+              extra_headers=None, cacheable=False):
+        data = body.encode() if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Cache-Control",
+                         f"public, max-age={CACHE_TTL}" if cacheable else "no-store")
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    def _method_not_allowed(self):
+        self._send(405, error_page("方法不允许", "405",
+                                   "本网关只支持 GET / HEAD 请求。"),
+                   extra_headers={"Allow": "GET, HEAD"})
+
+    do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _method_not_allowed
+
+    def do_GET(self):
+        self._handle()
+
+    def do_HEAD(self):
+        self._handle()
+
+    def _handle(self):
+        path = urlparse(self.path).path
+        if path == "/healthz":
+            self._send(200, "ok\n", content_type="text/plain; charset=utf-8")
+            return
+
+        host = (self.headers.get("Host") or "").strip().lower()
+        host = host.split(":")[0].rstrip(".")
+        match = HOST_RE.match(host)
+        if not match:
+            self._send(404, error_page(
+                "无法识别的域名", "无法识别的域名",
+                "本网关只解析 alice.nodeloc.lezi.chat / alice.loc.lezi.chat "
+                "形式的域名（alice 换成要访问的名字）。",
+                button_text="去域名管理页"))
+            return
+        label, namespace = match.group(1), match.group(2)
+        if (not LABEL_RE.match(label) or label.startswith("-")
+                or label.endswith("-") or label in RESERVED):
+            shown = label[:64]
+            self._send(400, error_page(
+                "域名不合法", f"{shown}.{namespace}",
+                "域名不合法：名字须为 3-32 位小写字母、数字或连字符，"
+                "不能以连字符开头或结尾，保留名不可用。",
+                button_text="去域名管理页"))
+            return
+
+        try:
+            info = lookup(namespace, label)
+        except RpcError as e:
+            sys.stderr.write(f"lookup {label}.{namespace} failed: {e}\n")
+            self._send(502, error_page(
+                "暂时无法解析", f"{label}.{namespace}",
+                "暂时无法连接 NodeLoc 链节点查询这个域名，请稍后再试。"))
+            return
+
+        if info["record_url"]:
+            target = info["record_url"]
+            body = page(
+                f"{label}.{namespace}",
+                f"<h1>{esc(label)}.{esc(namespace)}</h1>"
+                f'<p class="sub">正在跳转到域名主人设置的主页：</p>'
+                f'<div class="row"><a href="{esc(target)}">{esc(target)}</a></div>'
+                f'<p class="note">目标地址由域名主人在链上设置，'
+                f"NodeLoc 网关不对其内容负责。</p>")
+            self._send(302, body, extra_headers={"Location": target},
+                       cacheable=True)
+            return
+
+        self._send(200, status_page(namespace, label, info), cacheable=True)
+
+
+def main():
+    _check_config()
+    server = ThreadingHTTPServer((BIND, PORT), Handler)
+    server.daemon_threads = True
+    print(f"nodeloc gateway listening on {BIND}:{PORT} "
+          f"(rpc={RPC_URL}, registrar={REGISTRAR_ADDRESS}, "
+          f"resolver={RESOLVER_ADDRESS or '未部署'})", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

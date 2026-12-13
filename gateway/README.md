@@ -1,0 +1,83 @@
+# NodeLoc 域名解析网关
+
+零依赖 Python（仅标准库）小服务，把链上域名映射成可访问的网页地址：
+
+- `alice.nodeloc.lezi.chat` → 解析 `alice.nodeloc`（身份名）
+- `alice.loc.lezi.chat` → 解析 `alice.loc`（抢注名）
+
+行为：查注册合约得到持有者，再查 Resolver 合约的主页链接记录
+（`getRecord(uint8, string)`，0 = `.nodeloc`、1 = `.loc`；仅当记录
+设置者仍为当前持有者时才返回）。有有效链接则 302 跳转（正文注明
+目标由域名主人设置）；已注册但没设置链接、未认领、未注册、已过期
+则返回中文状态页并引导到域名管理页。链接只接受 http/https，
+`javascript:`、`data:`、带账号密码、含控制字符/空格/反斜杠或非
+ASCII 的记录会被忽略（中文域名请用 punycode，路径请百分号编码）。
+查询结果有约 15 秒内存缓存，防刷 RPC；`GET /healthz` 为健康检查。
+
+## 运行
+
+```bash
+python3 gateway.py
+# 或指定参数：
+RPC_URL=http://127.0.0.1:8545 RESOLVER_ADDRESS=0x... python3 gateway.py
+```
+
+本地测试（用 `.localhost` 后缀或伪造 Host 头）：
+
+```bash
+curl -H 'Host: alice.loc.lezi.chat' http://127.0.0.1:18081/
+curl -H 'Host: alice.nodeloc.localhost' http://127.0.0.1:18081/
+curl http://127.0.0.1:18081/healthz
+```
+
+## 环境变量
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `RPC_URL` | `http://127.0.0.1:8545` | 节点 JSON-RPC 地址，建议本机节点 |
+| `REGISTRAR_ADDRESS` | 现行注册合约 | 注册合约地址 |
+| `RESOLVER_ADDRESS` | 空 | Resolver 合约地址；为空（未部署）时只显示状态页、不跳转 |
+| `BIND` / `PORT` | `127.0.0.1` / `18081` | 监听地址与端口 |
+| `NAMES_URL` | `https://nl-rpc.lezi.chat/names` | 状态页引导去的域名管理页 |
+| `EXPLORER_URL` | `https://nl-explorer.lezi.chat` | 持有者地址链接的区块浏览器 |
+
+## systemd 示例
+
+```ini
+[Unit]
+Description=NodeLoc domain gateway
+After=network.target
+
+[Service]
+User=nodeloc
+WorkingDirectory=/opt/nodeloc-gateway
+ExecStart=/usr/bin/python3 /opt/nodeloc-gateway/gateway.py
+Environment=RPC_URL=http://127.0.0.1:8545
+Environment=RESOLVER_ADDRESS=0x0000000000000000000000000000000000000000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`RESOLVER_ADDRESS` 换成 Resolver 合约的实际部署地址；未部署前
+删掉这一行即可（只显示状态页）。
+
+## Caddy 通配符示例
+
+DNS 先加通配符记录 `*.nodeloc.lezi.chat`、`*.loc.lezi.chat`
+指向服务器。通配符证书必须走 DNS-01 挑战（需要对应 DNS 服务商的
+Caddy 插件），示例：
+
+```caddyfile
+*.nodeloc.lezi.chat, *.loc.lezi.chat {
+	tls {
+		dns <dns-provider> <api-token>
+	}
+	reverse_proxy 127.0.0.1:18081
+}
+```
+
+`reverse_proxy` 默认透传原始 `Host` 头，网关靠它区分域名，
+不要改写 Host。

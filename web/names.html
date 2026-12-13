@@ -51,7 +51,8 @@
 <div class="card">
   <h1><img src="/icon.svg" alt="NLOC">NodeLoc 域名</h1>
   <p><b>xxx.nodeloc</b> 是身份名，按 NodeLoc 用户名一对一免费认领（需管理员签发的凭证），认领后可转让、永久有效。<br>
-     <b>xxx.loc</b> 是抢注名，先到先得付费注册（3 字符 1000 / 4 字符 500 / 5+ 字符 100 NLOC），有效期 365 天可续费、可转让。两个命名空间互不相干。</p>
+     <b>xxx.loc</b> 是抢注名，先到先得付费注册（3 字符 1000 / 4 字符 500 / 5+ 字符 100 NLOC），有效期 365 天可续费、可转让。两个命名空间互不相干。<br>
+     持有域名后可设置主页链接，访问 <b>名字.nodeloc.lezi.chat</b> 或 <b>名字.loc.lezi.chat</b> 会跳转到你设置的网址。</p>
 
   <div id="wallets"><p id="detecting">正在检测钱包…</p></div>
   <div id="accountBox" class="hidden">
@@ -99,6 +100,7 @@
 
 <div class="foot">
   注册合约 <span class="mono" id="contractAddr"></span><br>
+  解析合约 <span class="mono" id="resolverAddr"></span><br>
   <a href="/add">添加 NodeLoc 网络到钱包</a> · <a href="https://nl-explorer.lezi.chat">区块浏览器</a><br>
   NodeLoc 社区链 · 测试阶段，NLOC 暂无价值，请勿投入真钱
 </div>
@@ -107,6 +109,7 @@
 (function () {
   'use strict';
   var CONTRACT = '0xbbb6ced77842c01a820cc04c698723166ca3889c';
+  var RESOLVER = ''; // 解析合约部署后填地址
   var CHAIN_ID = 20261212;
   var CHAIN_ID_HEX = '0x135295c';
   var RPC = 'https://nl-rpc.lezi.chat';
@@ -124,6 +127,7 @@
   var ZERO = '0x0000000000000000000000000000000000000000';
 
   document.getElementById('contractAddr').textContent = CONTRACT;
+  document.getElementById('resolverAddr').textContent = RESOLVER || '部署中';
 
   // ---------- keccak256（纯 JS，Keccak-f1600，BigInt 车道） ----------
   var RC = ['0x1','0x8082','0x800000000000808a','0x8000000080008000','0x808b','0x80000001',
@@ -211,7 +215,7 @@
         head += wordFromBigInt(BigInt(offset));
         tail += t;
         offset += t.length / 2;
-      } else if (type === 'uint256') {
+      } else if (type === 'uint256' || type === 'uint8') {
         head += wordFromBigInt(BigInt(v));
       } else if (type === 'address') {
         head += v.replace(/^0x/, '').toLowerCase().padStart(64, '0');
@@ -231,6 +235,14 @@
   function decodeUint(hex) {
     if (!hex || hex === '0x') return 0n;
     return BigInt(hex);
+  }
+  function decodeString(hex) {
+    if (!hex || hex === '0x') return '';
+    var bytes = hexToBytes(hex);
+    if (bytes.length < 64) return '';
+    var len = 0;
+    for (var i = 32; i < 64; i++) len = len * 256 + bytes[i];
+    return new TextDecoder().decode(bytes.slice(64, 64 + len));
   }
   function fmtEther(wei) {
     wei = BigInt(wei);
@@ -253,6 +265,11 @@
   }
   function ethCall(sig, types, values) {
     return rpc('eth_call', [{ to: CONTRACT, data: callData(sig, types, values) }, 'latest']);
+  }
+  function resolverCall(sig, types, values) {
+    if (!RESOLVER) return Promise.resolve('0x');
+    return rpc('eth_call', [{ to: RESOLVER, data: callData(sig, types, values) }, 'latest'])
+      .catch(function () { return '0x'; });
   }
 
   // ---------- 钱包检测（复用 add 页逻辑） ----------
@@ -531,10 +548,12 @@
       ethCall('resolveIdentity(string)', ['string'], [label]),
       ethCall('resolveLoc(string)', ['string'], [label]),
       ethCall('locExpiry(string)', ['string'], [label]),
-      ethCall('priceOf(string)', ['string'], [label])
+      ethCall('priceOf(string)', ['string'], [label]),
+      resolverCall('getRecord(uint8,string)', ['uint8', 'string'], [0, label]),
+      resolverCall('getRecord(uint8,string)', ['uint8', 'string'], [1, label])
     ]).then(function (res) {
       renderResult(label, decodeAddress(res[0]), decodeAddress(res[1]),
-        decodeUint(res[2]), decodeUint(res[3]));
+        decodeUint(res[2]), decodeUint(res[3]), decodeString(res[4]), decodeString(res[5]));
     }).catch(function (e) {
       queryResult.innerHTML = '<div class="status err">查询失败：' + esc(e.message || e) + '</div>';
     });
@@ -545,7 +564,29 @@
       esc(holder) + '</a></span>' + (isMine(holder) ? '<span class="tag mine">你持有</span>' : '');
   }
 
-  function renderResult(label, idHolder, locHolder, locExpiry, price) {
+  function recordHtml(label, ns, holder, record) {
+    var host = label + (ns === 0 ? '.nodeloc.lezi.chat' : '.loc.lezi.chat');
+    var html = '';
+    if (record) {
+      html += '<div class="status">主页链接：<a href="' + esc(record) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(record) + '</a><br>访问 <span class="mono">' + esc(host) + '</span> 会跳转到该网址。</div>';
+    } else if (holder !== ZERO) {
+      html += '<div class="status">尚未设置主页链接，访问 <span class="mono">' + esc(host) + '</span> 显示域名状态页。</div>';
+    }
+    if (isMine(holder)) {
+      if (!RESOLVER) {
+        html += '<p class="small">解析合约部署中，稍后可在此设置主页链接。</p>';
+      } else {
+        var idp = ns === 0 ? 'Id' : 'Loc';
+        html += '<div class="row"><input id="record' + idp + 'Url" placeholder="主页链接 https://…（留空清除）" ' +
+          'value="' + esc(record || '') + '" autocomplete="off" spellcheck="false">' +
+          '<button id="record' + idp + 'Btn">设置主页链接</button></div>';
+      }
+    }
+    return html;
+  }
+
+  function renderResult(label, idHolder, locHolder, locExpiry, price, idRecord, locRecord) {
     var now = Math.floor(Date.now() / 1000);
     var locExpired = locExpiry > 0n && Number(locExpiry) <= now;
     var html = '';
@@ -563,6 +604,7 @@
         '<button id="claimBtn">用凭证认领</button>';
     } else {
       html += '<div class="status">持有者 ' + holderHtml(idHolder) + '<br>永久有效，不用续费。</div>';
+      html += recordHtml(label, 0, idHolder, idRecord);
       if (isMine(idHolder)) {
         html += '<div class="row"><input id="transferIdTo" placeholder="转让到地址 0x…" autocomplete="off" spellcheck="false">' +
           '<button id="transferIdBtn">转让</button></div>';
@@ -580,6 +622,7 @@
     } else {
       html += '<div class="status">持有者 ' + holderHtml(locHolder) +
         '<br>到期 ' + fmtTime(locExpiry) + '（续费 ' + fmtEther(price) + ' NLOC / 365 天）</div>';
+      html += recordHtml(label, 1, locHolder, locRecord);
       if (isMine(locHolder)) {
         html += '<button class="primary" id="renewBtn">续费 365 天（' + fmtEther(price) + ' NLOC）</button>' +
           '<div class="row"><input id="transferLocTo" placeholder="转让到地址 0x…" autocomplete="off" spellcheck="false">' +
@@ -607,6 +650,12 @@
     if ((b = document.getElementById('transferLocBtn'))) b.addEventListener('click', function () {
       transfer('transferLoc(string,address)', label, 'transferLocTo', label + '.loc', this);
     });
+    if ((b = document.getElementById('recordIdBtn'))) b.addEventListener('click', function () {
+      setRecord(0, label, 'recordIdUrl', this);
+    });
+    if ((b = document.getElementById('recordLocBtn'))) b.addEventListener('click', function () {
+      setRecord(1, label, 'recordLocUrl', this);
+    });
   }
 
   document.getElementById('queryBtn').addEventListener('click', function () { query(labelInput.value); });
@@ -629,13 +678,13 @@
     });
   }
 
-  function sendTx(sig, types, values, valueWei, desc, btn) {
+  function sendTx(sig, types, values, valueWei, desc, btn, target) {
     if (btn) btn.disabled = true;
     ensureReady().then(function () {
       toast('正在请求钱包确认：' + esc(desc) + '…');
       return walletRequest('eth_sendTransaction', [{
         from: account,
-        to: CONTRACT,
+        to: target || CONTRACT,
         value: '0x' + BigInt(valueWei || 0).toString(16),
         data: callData(sig, types, values)
       }]);
@@ -672,6 +721,17 @@
         });
       })();
     });
+  }
+
+  function setRecord(ns, label, inputId, btn) {
+    var url = document.getElementById(inputId).value.trim();
+    var name = label + (ns === 0 ? '.nodeloc' : '.loc');
+    if (url && !/^https?:\/\/[^\s"'<>\\]+$/.test(url)) {
+      toast('主页链接要以 http:// 或 https:// 开头，且不能含空格或引号。', 'err'); return;
+    }
+    if (url.length > 512) { toast('主页链接太长（最多 512 字符）。', 'err'); return; }
+    sendTx('setRecord(uint8,string,string)', ['uint8', 'string', 'string'], [ns, label, url], 0,
+      (url ? '设置 ' : '清除 ') + name + ' 主页链接', btn, RESOLVER);
   }
 
   function transfer(sig, label, inputId, name, btn) {

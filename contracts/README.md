@@ -45,3 +45,19 @@ claimSigner 用 EIP-712（`eth_signTypedData_v4`）对结构化数据签名，
 
 凭证绑定合约与链、防重放（usedVouchers），且 claimant 必须与提交认领的
 地址一致。合约只认 claimSigner 地址，owner 可更换。
+
+## 解析合约 NodeLocResolver
+
+`NodeLocResolver.sol` 与注册合约分离部署，只存域名的主页链接记录，
+持有权每次现查注册合约，不复制注册状态：
+
+- `setRecord(uint8 namespace, string label, string url)`：仅域名当前
+  持有者可调用；namespace 0 = `.nodeloc`，1 = `.loc`；url 为空表示清除，
+  非空须以 `http://` 或 `https://` 开头且不超过 512 字符。
+- `getRecord(uint8, string)`：返回当前生效的 URL；记录绑定设置者，
+  域名转让或 `.loc` 过期后旧记录自动失效，返回空字符串。
+- `recordOf(uint8, string)`：返回原始记录、设置者与是否生效。
+
+编译同样必须 `--evm-version paris`。`test_resolver.py` 在本地测试链
+验证权限与失效规则；`deploy_resolver.py` 默认 dry-run，
+环境变量见脚本头部说明。

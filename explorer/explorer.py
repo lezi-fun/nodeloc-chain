@@ -290,7 +290,7 @@ def home():
  <div class="stat"><div class="v">{tip:,}</div><div class="k">当前区块高度</div></div>
  <div class="stat"><div class="v">{(last or 0):,}</div><div class="k">已索引高度</div></div>
  <div class="stat"><div class="v">{total_txs:,}</div><div class="k">交易总数</div></div>
- <div class="stat"><div class="v">2 NLOC</div><div class="k">区块奖励</div></div>
+ <div class="stat"><div class="v">0.02 NLOC</div><div class="k">区块奖励</div></div>
 </div>
 <h2>最新区块</h2>
 <div class="card" style="overflow-x:auto"><table>
