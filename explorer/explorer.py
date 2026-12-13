@@ -232,7 +232,7 @@ def page(title, body):
 <body><div class="wrap">
 <h1><a href="/" style="color:#e8eaed;display:flex;align-items:center;gap:10px"><img src="https://rpc.nloc.cc/icon.svg" alt="NLOC" style="width:34px;height:34px">NodeLoc 区块浏览器</a></h1>
 <div class="sub">社区链测试网 · 代币 NLOC · chainId 20261212 ·
-<a href="https://rpc.nloc.cc/add">一键添加网络到钱包</a></div>
+<a href="https://nloc.cc/add">一键添加网络到钱包</a></div>
 <form class="search" action="/search" method="get">
 <input name="q" placeholder="搜索地址 / 交易哈希 / 区块号" autocomplete="off">
 <button type="submit">搜索</button></form>

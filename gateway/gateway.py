@@ -14,7 +14,7 @@ URL 记录：有有效记录则 302 跳转，没有则返回状态页（已注�
   REGISTRAR_ADDRESS 注册合约地址（默认现行合约）
   RESOLVER_ADDRESS  Resolver 合约地址；可为空（未部署时只显示状态页）
   BIND / PORT       监听地址与端口（默认 127.0.0.1:18081）
-  NAMES_URL         域名管理页地址（默认 https://rpc.nloc.cc/names）
+  NAMES_URL         域名管理页地址（默认 https://nloc.cc/names）
   EXPLORER_URL      区块浏览器地址（默认 https://explorer.nloc.cc）
 
 Resolver 接口（独立合约）：getRecord(uint8 namespace, string label)
@@ -41,7 +41,7 @@ REGISTRAR_ADDRESS = os.environ.get(
 RESOLVER_ADDRESS = os.environ.get("RESOLVER_ADDRESS", "").strip()
 BIND = os.environ.get("BIND", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "18081"))
-NAMES_URL = os.environ.get("NAMES_URL", "https://rpc.nloc.cc/names")
+NAMES_URL = os.environ.get("NAMES_URL", "https://nloc.cc/names")
 EXPLORER_URL = os.environ.get("EXPLORER_URL", "https://explorer.nloc.cc")
 
 CACHE_TTL = 15  # 秒；短缓存防刷 RPC，记录变更最多延迟这么久生效

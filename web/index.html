@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NodeLoc 社区链 · nloc.cc</title>
+<meta name="description" content="NodeLoc 社区实验链：代币 NLOC、.nodeloc 身份域名与 .loc 域名，解析网关 nloc.cc">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin: 0; padding: 24px 16px; background: #0f1115; color: #e8eaed; }
+  .card { max-width: 560px; margin: 0 auto; background: #1a1d24; border-radius: 16px;
+          padding: 28px 22px; box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+  h1 { font-size: 24px; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 38px; height: 38px; }
+  h2 { font-size: 16px; margin: 24px 0 6px; }
+  p { color: #9aa0a6; line-height: 1.7; font-size: 15px; margin: 6px 0; }
+  a { color: #8ab4f8; text-decoration: none; }
+  a.btn { display: flex; align-items: center; justify-content: center; gap: 10px;
+          width: 100%; box-sizing: border-box; padding: 15px; font-size: 16px; font-weight: 600;
+          background: #2c3038; color: #e8eaed; border: 1px solid #3c4048; border-radius: 12px;
+          margin: 10px 0 0; text-decoration: none; }
+  a.btn.primary { background: #f6851b; border-color: #f6851b; color: #fff; }
+  a.btn:active { opacity: .85; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; color: #e8eaed;
+          background: #2c3038; border-radius: 8px; padding: 10px 12px; margin: 8px 0;
+          font-size: 14px; word-break: break-all; line-height: 1.7; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  td { padding: 9px 6px; border-top: 1px solid #2c3038; color: #9aa0a6; }
+  td:first-child { color: #e8eaed; white-space: nowrap; width: 110px; }
+  .foot { text-align: center; color: #5f6368; font-size: 13px; margin-top: 22px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1><img src="/icon.svg" alt="NLOC">NodeLoc 社区链</h1>
+  <p>一条由 NodeLoc 论坛社区发起的技术实验链：PoW 挖矿 + EVM，代币 <b>NLOC</b>，链上 Web3 域名。纯社区实验项目，不承诺任何收益。</p>
+
+  <a class="btn primary" href="/add">添加 NodeLoc 网络到钱包</a>
+  <a class="btn" href="/names">域名认领 / 抢注 / 管理</a>
+  <a class="btn" href="https://explorer.nloc.cc">区块浏览器</a>
+
+  <h2>两种域名</h2>
+  <p><b>.nodeloc 身份域名</b>：与 NodeLoc 论坛用户名一一对应，只有本人可免费认领，认领后可转让、永久有效。</p>
+  <p><b>.loc 域名</b>：先到先得，NLOC 付费注册，可转让，365 天一期可续费：</p>
+  <table>
+    <tr><td>3 个字符</td><td>1000 NLOC / 年</td></tr>
+    <tr><td>4 个字符</td><td>500 NLOC / 年</td></tr>
+    <tr><td>5 个字符以上</td><td>100 NLOC / 年</td></tr>
+  </table>
+
+  <h2>域名能打开网页</h2>
+  <p>域名持有者设置主页链接后，通过本网关即可访问（自动跳转到持有者设置的目标）：</p>
+  <div class="mono">alice.loc&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→&nbsp;alice.nloc.cc<br>alice.nodeloc&nbsp;→&nbsp;alice_nl.nloc.cc</div>
+  <p>在<a href="/names">域名管理页</a>查询任意名字，未注册的会给出认领/注册引导。</p>
+
+  <h2>参与</h2>
+  <p>挖矿、运行节点、合约源码都在 GitHub：
+     <a href="https://github.com/lezi-fun/nodeloc-chain">lezi-fun/nodeloc-chain</a>，
+     加入说明见仓库内的 join.md。RPC：<span class="mono" style="padding:2px 8px">https://rpc.nloc.cc</span></p>
+
+  <div class="foot">NodeLoc 社区实验链 · 技术实验，不构成投资建议<br>nloc.cc 解析网关</div>
+</div>
+</body>
+</html>
