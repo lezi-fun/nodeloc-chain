@@ -9,18 +9,22 @@
                      已注册且未过期 -> A 记录指向网关 IP
   - <label>.nodeloc  查 resolveIdentity，已认领 -> A 记录指向网关 IP
   - 未注册/已过期     -> NXDOMAIN
-  - 其他域名          -> REFUSED（绝不做开放递归解析，防放大攻击）
+  - 其他域名          -> 转发公共 DNS（1.1.1.1 / 8.8.8.8）并缓存，
+                         可当设备唯一 DNS 用
   - 已注册域名的 AAAA/其他类型 -> NOERROR 空应答（NODATA）
 
-注意：本服务只答 .loc/.nodeloc，其余一律 REFUSED，所以不能当
-设备的唯一 DNS 用（普通网站会解析失败）。用法见 README。
+转发即开放解析器，防滥用措施：每源 IP 限速、拒绝 ANY 查询、
+UDP 响应截断 512 字节引导 TCP、响应大小与并发上限、本地后缀
+（.local/.lan/.onion 等）不转发。日志只记周期统计，不记查询内容。
 
 环境变量：
   RPC_URL           节点 JSON-RPC 地址（默认 http://127.0.0.1:8545）
   REGISTRAR_ADDRESS 注册合约地址（默认现行合约）
   GATEWAY_IP        A 记录指向的网关公网 IP（必填或用默认值）
   BIND / PORT       监听地址与端口（默认 0.0.0.0:53）
+  UPSTREAMS         转发上游，逗号分隔（默认 1.1.1.1,8.8.8.8）
 """
+import hashlib
 import json
 import os
 import re
@@ -37,6 +41,17 @@ REGISTRAR_ADDRESS = os.environ.get(
 GATEWAY_IP = os.environ.get("GATEWAY_IP", "156.254.7.27")
 BIND = os.environ.get("BIND", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "53"))
+UPSTREAMS = [s.strip() for s in
+             os.environ.get("UPSTREAMS", "1.1.1.1,8.8.8.8").split(",")
+             if s.strip()]
+UPSTREAM_TIMEOUT = 2.0       # 每个上游超时（秒），超时切换下一个
+FORWARD_CACHE_MAX_TTL = 300  # 转发缓存 TTL 封顶（秒）
+FORWARD_CACHE_MAX = 10000    # 转发缓存条目上限
+MAX_RESPONSE = 8192          # 转发响应大小上限（字节），超限丢弃
+MAX_CONCURRENT = 128         # 同时处理的查询上限
+# 本地/特殊后缀不转发（隐私 + 无意义）
+LOCAL_SUFFIXES = {"local", "lan", "home", "internal", "intranet",
+                  "corp", "onion", "invalid", "test", "example"}
 
 CACHE_TTL = 60
 RPC_TIMEOUT = 5
@@ -53,11 +68,41 @@ SEL_RESOLVE_LOC = "0x228c5f58"       # resolveLoc(string) -> address
 SEL_LOC_EXPIRY = "0x42442a83"        # locExpiry(string) -> uint64
 
 # DNS rcode
-NOERROR, FORMERR, NXDOMAIN, REFUSED = 0, 1, 3, 5
+NOERROR, FORMERR, SERVFAIL, NXDOMAIN, REFUSED = 0, 1, 2, 3, 5
 QTYPE_A = 1
+QTYPE_ANY = 255
+QCLASS_IN = 1
 
 _cache = {}
 _cache_lock = threading.Lock()
+
+# 转发缓存：key -> (存入时间, 过期时间, 响应字节, [(ttl偏移, 原始ttl)])
+_fwd_cache = {}
+_fwd_cache_lock = threading.Lock()
+
+# 并发上限
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT)
+
+# 周期统计（不记查询内容）
+_stats = {"local": 0, "forwarded": 0, "cache_hit": 0,
+          "refused": 0, "rate_limited": 0, "upstream_fail": 0}
+_stats_lock = threading.Lock()
+
+
+def bump(name):
+    with _stats_lock:
+        _stats[name] += 1
+
+
+def stats_loop():
+    while True:
+        time.sleep(300)
+        with _stats_lock:
+            snapshot = dict(_stats)
+            for k in _stats:
+                _stats[k] = 0
+        print(f"dns stats 5m: {snapshot}", flush=True)
+
 
 # 简单限速：每源 IP 每秒最多 RATE_LIMIT 个查询，超限直接丢弃
 RATE_LIMIT = 50
@@ -133,7 +178,7 @@ def lookup(namespace, label):
 
 def parse_question(data):
     """解析 DNS 报文头与第一个 question。返回 (txid, rd, qname, qtype,
-    question_bytes) 或 None（格式错误）。"""
+    qclass, question_bytes) 或 None（格式错误）。"""
     if len(data) < 12:
         return None
     txid, flags, qdcount = struct.unpack(">HHH", data[:6])
@@ -155,13 +200,13 @@ def parse_question(data):
         pos += 1 + length
     if pos + 4 > len(data):
         return None
-    qtype, _qclass = struct.unpack(">HH", data[pos:pos + 4])
+    qtype, qclass = struct.unpack(">HH", data[pos:pos + 4])
     question = data[12:pos + 4]
     try:
         qname = b".".join(labels).decode("ascii").lower()
     except UnicodeDecodeError:
         return None
-    return txid, rd, qname, qtype, question
+    return txid, rd, qname, qtype, qclass, question
 
 
 def build_response(txid, rd, rcode, question, answers):
@@ -175,29 +220,191 @@ def a_answer(ip):
             + socket.inet_aton(ip))
 
 
+def _skip_name(data, pos):
+    """跳过 DNS 名字（处理压缩指针），返回结束位置或 None。"""
+    while True:
+        if pos >= len(data):
+            return None
+        length = data[pos]
+        if length == 0:
+            return pos + 1
+        if length & 0xC0 == 0xC0:
+            return pos + 2 if pos + 2 <= len(data) else None
+        if length > 63 or pos + 1 + length > len(data):
+            return None
+        pos += 1 + length
+
+
+def ttl_offsets(data):
+    """返回响应中所有 RR 的 (ttl字段偏移, ttl值) 列表；解析失败返回
+    None。OPT 伪记录（type 41）的 TTL 字段是扩展 rcode/flags，
+    不计入。"""
+    if len(data) < 12:
+        return None
+    qd, an, ns, ar = struct.unpack(">HHHH", data[4:12])
+    pos = 12
+    for _ in range(qd):
+        pos = _skip_name(data, pos)
+        if pos is None or pos + 4 > len(data):
+            return None
+        pos += 4
+    out = []
+    for _ in range(an + ns + ar):
+        pos = _skip_name(data, pos)
+        if pos is None or pos + 10 > len(data):
+            return None
+        rtype, _rclass, ttl, rdlen = struct.unpack(
+            ">HHIH", data[pos:pos + 10])
+        if rtype != 41:  # OPT
+            out.append((pos + 4, ttl))
+        pos += 10 + rdlen
+        if pos > len(data):
+            return None
+    return out
+
+
+def _rewrite_ttls(resp, offsets, elapsed):
+    """把各 RR 的 TTL 改为 min(原始, 封顶) - 已缓存时长。"""
+    buf = bytearray(resp)
+    for off, ttl in offsets:
+        new = max(0, min(ttl, FORWARD_CACHE_MAX_TTL) - int(elapsed))
+        buf[off:off + 4] = struct.pack(">I", new)
+    return bytes(buf)
+
+
+def _upstream_udp(server, query):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.settimeout(UPSTREAM_TIMEOUT)
+        sock.connect((server, 53))
+        sock.send(query)
+        while True:
+            data = sock.recv(65535)
+            if len(data) >= 2 and data[:2] == query[:2]:
+                return data
+    finally:
+        sock.close()
+
+
+def _upstream_tcp(server, query):
+    with socket.create_connection((server, 53),
+                                  timeout=UPSTREAM_TIMEOUT) as sock:
+        sock.sendall(struct.pack(">H", len(query)) + query)
+        head = b""
+        while len(head) < 2:
+            chunk = sock.recv(2 - len(head))
+            if not chunk:
+                raise OSError("upstream tcp closed")
+            head += chunk
+        (length,) = struct.unpack(">H", head)
+        data = b""
+        while len(data) < length:
+            chunk = sock.recv(length - len(data))
+            if not chunk:
+                raise OSError("upstream tcp closed")
+            data += chunk
+        return data
+
+
+def _edns_do_bit(data):
+    """查询 additional 里 OPT 记录的 DO（DNSSEC OK）位。"""
+    if len(data) < 12:
+        return False
+    qd, an, ns, ar = struct.unpack(">HHHH", data[4:12])
+    pos = 12
+    for _ in range(qd):
+        pos = _skip_name(data, pos)
+        if pos is None or pos + 4 > len(data):
+            return False
+        pos += 4
+    for _ in range(an + ns + ar):
+        pos = _skip_name(data, pos)
+        if pos is None or pos + 10 > len(data):
+            return False
+        rtype, _rclass, ttl, rdlen = struct.unpack(
+            ">HHIH", data[pos:pos + 10])
+        if rtype == 41:  # OPT：TTL 低 16 位 flags，DO 是 0x8000
+            return bool(ttl & 0x8000)
+        pos += 10 + rdlen
+        if pos > len(data):
+            return False
+    return False
+
+
+def forward(data, txid, rd, question, qname="", qtype=0, qclass=1):
+    """普通域名转发到公共 DNS，带缓存。返回响应字节。"""
+    # 缓存 key 规范化（qname/qtype/qclass/RD/CD/DO），忽略 EDNS
+    # cookie 等每查询随机字段，否则缓存永远不命中
+    flags = struct.unpack(">H", data[2:4])[0]
+    key = hashlib.sha256(
+        f"{qname}|{qtype}|{qclass}|{bool(flags & 0x0100)}|"
+        f"{bool(flags & 0x0010)}|{_edns_do_bit(data)}".encode()).digest()
+    now = time.time()
+    with _fwd_cache_lock:
+        hit = _fwd_cache.get(key)
+        if hit and now < hit[1]:
+            bump("cache_hit")
+            resp = _rewrite_ttls(hit[2], hit[3], now - hit[0])
+            return struct.pack(">H", txid) + resp[2:]
+    resp = None
+    for server in UPSTREAMS:
+        try:
+            resp = _upstream_udp(server, data)
+            # 上游 UDP 截断时改走 TCP 拿完整响应
+            if len(resp) >= 4 and struct.unpack(">H", resp[2:4])[0] & 0x0200:
+                resp = _upstream_tcp(server, data)
+            break
+        except OSError:
+            resp = None
+            continue
+    if resp is None or len(resp) < 12 or len(resp) > MAX_RESPONSE:
+        bump("upstream_fail")
+        return build_response(txid, rd, SERVFAIL, question, [])
+    bump("forwarded")
+    offsets = ttl_offsets(resp)
+    if offsets:
+        lifetime = min(min(ttl for _off, ttl in offsets),
+                       FORWARD_CACHE_MAX_TTL)
+        if lifetime > 0:
+            with _fwd_cache_lock:
+                if len(_fwd_cache) >= FORWARD_CACHE_MAX:
+                    _fwd_cache.clear()
+                _fwd_cache[key] = (now, now + lifetime, resp, offsets)
+            resp = _rewrite_ttls(resp, offsets, 0)
+    return resp
+
+
 def handle_query(data):
     parsed = parse_question(data)
     if parsed is None:
         return None
-    txid, rd, qname, qtype, question = parsed
-    parts = qname.split(".")
-    if len(parts) != 2 or parts[1] not in ("loc", "nodeloc"):
+    txid, rd, qname, qtype, qclass, question = parsed
+    if qtype == QTYPE_ANY or qclass != QCLASS_IN:
+        bump("refused")
         return build_response(txid, rd, REFUSED, question, [])
-    label, namespace = parts
-    if (not LABEL_RE.match(label) or label.startswith("-")
-            or label.endswith("-") or label in RESERVED):
-        return build_response(txid, rd, NXDOMAIN, question, [])
-    try:
-        valid = lookup(namespace, label)
-    except Exception as e:
-        sys.stderr.write(f"lookup {label}.{namespace} failed: {e}\n")
-        return build_response(txid, rd, 2, question, [])  # SERVFAIL
-    if not valid:
-        return build_response(txid, rd, NXDOMAIN, question, [])
-    if qtype == QTYPE_A:
-        return build_response(txid, rd, NOERROR, question,
-                              [a_answer(GATEWAY_IP)])
-    return build_response(txid, rd, NOERROR, question, [])  # NODATA
+    parts = qname.split(".") if qname else []
+    if parts and parts[-1] in ("loc", "nodeloc"):
+        bump("local")
+        if len(parts) != 2:
+            return build_response(txid, rd, NXDOMAIN, question, [])
+        label, namespace = parts
+        if (not LABEL_RE.match(label) or label.startswith("-")
+                or label.endswith("-") or label in RESERVED):
+            return build_response(txid, rd, NXDOMAIN, question, [])
+        try:
+            valid = lookup(namespace, label)
+        except Exception:
+            return build_response(txid, rd, SERVFAIL, question, [])
+        if not valid:
+            return build_response(txid, rd, NXDOMAIN, question, [])
+        if qtype == QTYPE_A:
+            return build_response(txid, rd, NOERROR, question,
+                                  [a_answer(GATEWAY_IP)])
+        return build_response(txid, rd, NOERROR, question, [])  # NODATA
+    if not parts or parts[-1] in LOCAL_SUFFIXES:
+        bump("refused")
+        return build_response(txid, rd, REFUSED, question, [])
+    return forward(data, txid, rd, question, qname, qtype, qclass)
 
 
 def serve_udp(sock):
@@ -207,27 +414,38 @@ def serve_udp(sock):
         except OSError:
             continue
         if not rate_ok(addr[0]):
+            bump("rate_limited")
             continue
+        if not _slots.acquire(blocking=False):
+            continue  # 并发已满，丢弃
         threading.Thread(target=_udp_reply, args=(sock, data, addr),
                          daemon=True).start()
 
 
 def _udp_reply(sock, data, addr):
     try:
-        resp = handle_query(data)
-    except Exception as e:
-        sys.stderr.write(f"udp handler error: {e}\n")
-        return
-    if resp is None:
-        return
-    if len(resp) > 512:  # 截断，引导客户端走 TCP，防放大
-        resp = resp[:512]
-        flags = struct.unpack(">H", resp[2:4])[0] | 0x0200  # TC
-        resp = resp[:2] + struct.pack(">H", flags) + resp[4:]
-    try:
-        sock.sendto(resp, addr)
-    except OSError:
-        pass
+        try:
+            resp = handle_query(data)
+        except Exception:
+            return
+        if resp is None:
+            return
+        if len(resp) > 512:  # 截断为仅 question + TC，引导走 TCP
+            parsed = parse_question(resp)
+            if parsed is None:
+                return
+            txid, rd, _qname, _qtype, _qclass, question = parsed
+            orig_flags = struct.unpack(">H", resp[2:4])[0]
+            flags = (0x8400 | 0x0200 | (0x0100 if rd else 0)
+                     | (orig_flags & 0x008F))  # 保留 RA + rcode
+            resp = (struct.pack(">HHHHHH", txid, flags, 1, 0, 0, 0)
+                    + question)
+        try:
+            sock.sendto(resp, addr)
+        except OSError:
+            pass
+    finally:
+        _slots.release()
 
 
 def serve_tcp(sock):
@@ -241,6 +459,9 @@ def serve_tcp(sock):
 
 
 def _tcp_conn(conn, addr):
+    if not _slots.acquire(blocking=False):
+        conn.close()
+        return
     try:
         conn.settimeout(5)
         while True:
@@ -248,7 +469,10 @@ def _tcp_conn(conn, addr):
             if len(head) < 2:
                 return
             (length,) = struct.unpack(">H", head)
-            if length > 4096 or not rate_ok(addr[0]):
+            if length > 4096:
+                return
+            if not rate_ok(addr[0]):
+                bump("rate_limited")
                 return
             data = b""
             while len(data) < length:
@@ -263,6 +487,7 @@ def _tcp_conn(conn, addr):
     except OSError:
         pass
     finally:
+        _slots.release()
         conn.close()
 
 
@@ -275,7 +500,9 @@ def main():
     tcp.bind((BIND, PORT))
     tcp.listen(64)
     print(f"nodeloc dns listening on {BIND}:{PORT} udp+tcp "
-          f"(gateway_ip={GATEWAY_IP}, rpc={RPC_URL})", flush=True)
+          f"(gateway_ip={GATEWAY_IP}, rpc={RPC_URL}, "
+          f"upstreams={','.join(UPSTREAMS)})", flush=True)
+    threading.Thread(target=stats_loop, daemon=True).start()
     threading.Thread(target=serve_tcp, args=(tcp,), daemon=True).start()
     serve_udp(udp)
 

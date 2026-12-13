@@ -1,7 +1,8 @@
 # NodeLoc DNS 服务器
 
 让设备能直接解析链上域名：浏览器里打 `furry.loc` / `alice.nodeloc`
-就能打开（HTTP）。
+就能打开（HTTP）。普通域名会转发到公共 DNS，所以可以当设备
+的唯一 DNS 用。
 
 ## 用法
 
@@ -13,22 +14,27 @@
 
 然后访问 `http://<名字>.loc` 或 `http://<名字>.nodeloc`，
 已注册/已认领的域名会打开状态页，设置了主页链接的会自动跳转。
+普通网站（example.com 等）照常解析，不受影响。
 
 ## 重要限制
 
-- **不能当唯一 DNS 用**：本服务器只回答 `.loc` / `.nodeloc`，
-  其他域名一律 REFUSED。把设备 DNS 只设成它，普通网站会全部
-  解析失败。适合的用法：路由器/本地 DNS 转发规则把 `.loc`、
-  `.nodeloc` 后缀转发到本服务器，其余走正常 DNS；或临时改
-  DNS 体验一下再改回来。
 - **只有 HTTP，没有 HTTPS**：`.loc` / `.nodeloc` 不是 ICANN
   后缀，拿不到公共 CA 的证书，浏览器打 https 会报证书错误。
   需要 HTTPS 的正式入口是网关形式：`alice.nloc.cc`
   （alice.loc）/ `alice_nl.nloc.cc`（alice.nodeloc）。
-- 未注册/已过期的域名返回 NXDOMAIN。
+- 未注册/已过期的 `.loc` / `.nodeloc` 域名返回 NXDOMAIN。
+- 这是社区实验服务，无可用性保证；解析结果经公共 DNS 转发，
+  请勿把重要业务的唯一解析押在它上面。
 
 ## 实现
 
-零依赖 Python（`nodeloc_dns.py`），UDP+TCP 53。查询时查链上
-注册合约（resolveLoc/locExpiry / resolveIdentity），60 秒缓存，
-每源 IP 限速，不做递归解析（防开放解析器放大攻击）。
+零依赖 Python（`nodeloc_dns.py`），UDP+TCP 53。
+
+- `.loc` / `.nodeloc`：查链上注册合约
+  （resolveLoc/locExpiry / resolveIdentity），60 秒缓存。
+- 其他域名：转发 1.1.1.1 / 8.8.8.8（超时切换），结果缓存
+  （尊重 TTL，封顶 300 秒）。
+- 防滥用：每源 IP 限速 50 查询/秒、拒绝 ANY 查询、UDP 响应
+  截断 512 字节引导 TCP、响应大小与并发上限、本地后缀
+  （.local/.lan/.onion 等）不转发。日志只记周期统计，
+  不记查询内容。
