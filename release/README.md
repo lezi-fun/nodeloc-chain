@@ -1,0 +1,30 @@
+# NodeLoc fork 版 geth（奖励规则）
+
+挖矿必须使用本 fork 版 geth：官方 core-geth 的区块奖励规则与本网络
+不一致，高度 6500 后挖出的块会被网络拒绝。
+
+## 奖励规则
+
+- 区块奖励：高度 **6500** 前 2 NLOC/块，6500 起 **0.02 NLOC/块**。
+- 叔块奖励是静态奖励的比例，随静态奖励同比例下降。
+- 仅对 chainId 20261212 生效；激活前历史区块奖励不变。
+
+## 实现
+
+- 基座：core-geth 1.12.24-unstable，commit 4720ac33055e8e5482ce2fb6c5ff800aad8a5889
+- 改动文件：`params/types/ctypes/ethash_reward.go`（新增 NodeLoc 常量 +
+  `EthashBlockReward` 内高度门控覆盖）；新增单元测试
+  `params/mutations/rewards_nodeloc_test.go`。
+- 补丁：`nodeloc-reward.patch`（含测试文件，可 `git apply` 到上述 commit）。
+- 构建：Go 1.24.5，`CGO_ENABLED=1 go build ./cmd/geth`
+  （CGO_ENABLED=0 会因 evmc 包失败）。
+
+## 二进制
+
+GitHub Release 提供 linux/amd64 二进制 `geth-nodeloc.gz`（gzip 压缩），
+动态链接 glibc，需 GLIBC ≥ 2.38（Ubuntu 24.04 及以上可用）。
+
+sha256（解压后 geth-nodeloc）：
+`0c8405ddf532edbb83a436f32234458f57676f99cc9dd16a476cbf68dabc0310`
+
+用法见仓库根目录 README 的挖矿章节。

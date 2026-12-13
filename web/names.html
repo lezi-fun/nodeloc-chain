@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NodeLoc 域名 · 认领 / 抢注</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin: 0; padding: 24px 16px; background: #0f1115; color: #e8eaed; }
+  .card { max-width: 520px; margin: 0 auto 16px; background: #1a1d24; border-radius: 16px;
+          padding: 24px 22px; box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+  h1 { font-size: 22px; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 34px; height: 34px; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  p { color: #9aa0a6; line-height: 1.6; font-size: 15px; }
+  .small { font-size: 13px; color: #9aa0a6; line-height: 1.6; }
+  button, a.btn { display: flex; align-items: center; justify-content: center; gap: 10px;
+           width: 100%; box-sizing: border-box; padding: 14px; font-size: 16px; font-weight: 600;
+           background: #2c3038; color: #e8eaed; border: 1px solid #3c4048; border-radius: 12px;
+           cursor: pointer; margin: 10px 0 0; text-decoration: none; }
+  button.primary { background: #f6851b; border-color: #f6851b; color: #fff; }
+  button:active, a.btn:active { opacity: .85; }
+  button:disabled { opacity: .5; }
+  button img { width: 24px; height: 24px; border-radius: 6px; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 13px; font-size: 16px;
+           background: #0f1115; color: #e8eaed; border: 1px solid #3c4048; border-radius: 12px;
+           margin: 8px 0 0; font-family: inherit; }
+  textarea { min-height: 84px; font-size: 13px; word-break: break-all; }
+  .row { display: flex; gap: 10px; }
+  .row input { flex: 1; min-width: 0; }
+  .row button { width: auto; flex: none; padding: 13px 20px; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+  .status { font-size: 15px; line-height: 1.7; margin-top: 10px; word-break: break-all; }
+  .ok { color: #34a853; } .err { color: #f28b82; } .warn { color: #fdd663; }
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px;
+         background: #2c3038; border: 1px solid #3c4048; margin-left: 6px; vertical-align: 2px; }
+  .tag.free { color: #34a853; border-color: #34a853; }
+  .tag.taken { color: #fdd663; border-color: #fdd663; }
+  .tag.mine { color: #8ab4f8; border-color: #8ab4f8; }
+  a { color: #8ab4f8; }
+  .foot { text-align: center; color: #5f6368; font-size: 13px; margin-top: 6px; line-height: 1.8; }
+  .diag { color: #5f6368; font-size: 12px; line-height: 1.6; margin-top: 14px;
+          word-break: break-all; border-top: 1px solid #2c3038; padding-top: 10px; }
+  .hidden { display: none; }
+  #toast { min-height: 24px; font-size: 15px; line-height: 1.6; word-break: break-all; margin-top: 12px; }
+  .divider { border-top: 1px solid #2c3038; margin: 18px 0 4px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1><img src="/icon.svg" alt="NLOC">NodeLoc 域名</h1>
+  <p><b>xxx.nodeloc</b> 是身份名，按 NodeLoc 用户名一对一免费认领（需管理员签发的凭证），认领后可转让、永久有效。<br>
+     <b>xxx.loc</b> 是抢注名，先到先得付费注册（3 字符 1000 / 4 字符 500 / 5+ 字符 100 NLOC），有效期 365 天可续费、可转让。两个命名空间互不相干。</p>
+
+  <div id="wallets"><p id="detecting">正在检测钱包…</p></div>
+  <div id="accountBox" class="hidden">
+    <div class="status" id="accountInfo"></div>
+    <button id="switchBtn" class="primary hidden">切换 / 添加 NodeLoc 网络</button>
+  </div>
+
+  <div id="deeplinks" class="hidden">
+    <p>没有检测到钱包。如果你是在手机普通浏览器里打开本页，点下面按钮在钱包 App 里打开本页：</p>
+    <a class="btn" id="dl-metamask" href="#">在 MetaMask 中打开</a>
+    <a class="btn" id="dl-okx" href="#">在 OKX Wallet 中打开</a>
+    <a class="btn" id="dl-trust" href="#">在 Trust Wallet 中打开</a>
+    <a class="btn" id="dl-coinbase" href="#">在 Coinbase Wallet 中打开</a>
+    <a class="btn" id="dl-bitget" href="#">在 Bitget Wallet 中打开</a>
+    <button id="copyLink">复制本页链接</button>
+    <p>用 TokenPocket、imToken、Rabby 等其他钱包：复制链接粘贴到钱包的内置浏览器（发现 / DApp 浏览器）打开。TokenPocket 请先切换到以太坊 / EVM 钱包。只查询域名状态的话不用连钱包，下面直接查。</p>
+  </div>
+  <div id="diag" class="diag hidden"></div>
+  <div id="toast"></div>
+</div>
+
+<div class="card">
+  <h2>查询域名</h2>
+  <div class="row">
+    <input id="labelInput" placeholder="输入名字，如 alice" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button id="queryBtn" class="primary">查询</button>
+  </div>
+  <p class="small">3–32 位小写字母 / 数字 / 连字符，不能以连字符开头或结尾。可以带 .nodeloc 或 .loc 后缀输入。</p>
+  <div id="queryResult"></div>
+</div>
+
+<div class="card hidden" id="adminCard">
+  <h2>管理员：签发认领凭证</h2>
+  <p class="small">当前账户是凭证签发方（claimSigner）。填论坛用户名和对方钱包地址，生成凭证文本发给对方，对方在本页粘贴即可认领 xxx.nodeloc。</p>
+  <input id="adminLabel" placeholder="论坛用户名（label）" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <input id="adminClaimant" placeholder="认领人钱包地址 0x…" autocomplete="off" spellcheck="false">
+  <div class="row">
+    <input id="adminDays" type="number" value="7" min="1" max="365">
+    <button id="adminGenBtn" class="primary">生成凭证</button>
+  </div>
+  <p class="small">有效期（天），默认 7 天。</p>
+  <textarea id="adminOut" class="hidden" readonly></textarea>
+  <button id="adminCopyBtn" class="hidden">复制凭证</button>
+</div>
+
+<div class="foot">
+  注册合约 <span class="mono" id="contractAddr"></span><br>
+  <a href="/add">添加 NodeLoc 网络到钱包</a> · <a href="https://nl-explorer.lezi.chat">区块浏览器</a><br>
+  NodeLoc 社区链 · 测试阶段，NLOC 暂无价值，请勿投入真钱
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var CONTRACT = '0xbbb6ced77842c01a820cc04c698723166ca3889c';
+  var CHAIN_ID = 20261212;
+  var CHAIN_ID_HEX = '0x135295c';
+  var RPC = 'https://nl-rpc.lezi.chat';
+  var EXPLORER = 'https://nl-explorer.lezi.chat';
+  var PAGE_URL = location.protocol + '//' + location.host + '/names';
+  var CHAIN_PARAMS = {
+    chainId: CHAIN_ID_HEX,
+    chainName: 'NodeLoc',
+    nativeCurrency: { name: 'NLOC', symbol: 'NLOC', decimals: 18 },
+    rpcUrls: [RPC],
+    blockExplorerUrls: [EXPLORER],
+    iconUrls: ['https://nl-rpc.lezi.chat/icon.png']
+  };
+  var RESERVED = ['nodeloc','admin','official','support','root','www','api','forum','energy','wallet','help','system'];
+  var ZERO = '0x0000000000000000000000000000000000000000';
+
+  document.getElementById('contractAddr').textContent = CONTRACT;
+
+  // ---------- keccak256（纯 JS，Keccak-f1600，BigInt 车道） ----------
+  var RC = ['0x1','0x8082','0x800000000000808a','0x8000000080008000','0x808b','0x80000001',
+    '0x8000000080008081','0x8000000000008009','0x8a','0x88','0x80008009','0x8000000a',
+    '0x8000808b','0x800000000000008b','0x8000000000008089','0x8000000000008003',
+    '0x8000000000008002','0x8000000000000080','0x800a','0x800000008000000a',
+    '0x8000000080008081','0x8000000000008080','0x80000001','0x8000000080008008'].map(BigInt);
+  var RHO = [0,1,62,28,27, 36,44,6,55,20, 3,10,43,25,39, 41,45,15,21,8, 18,2,61,56,14];
+  var PI = [0,10,20,5,15, 16,1,11,21,6, 7,17,2,12,22, 23,8,18,3,13, 14,24,9,19,4];
+  // PI[i] = 车道 i 在 Pi 置换后的目标位置（x+5y 布局，(x,y)->(y,2x+3y mod5)）
+  var MASK64 = (1n << 64n) - 1n;
+  function rotl(v, n) {
+    if (n === 0) return v;
+    var b = BigInt(n);
+    return ((v << b) | (v >> (64n - b))) & MASK64;
+  }
+  function keccakF(s) {
+    for (var round = 0; round < 24; round++) {
+      var c = [], d = [], x, y;
+      for (x = 0; x < 5; x++) c[x] = s[x] ^ s[x+5] ^ s[x+10] ^ s[x+15] ^ s[x+20];
+      for (x = 0; x < 5; x++) d[x] = c[(x+4)%5] ^ rotl(c[(x+1)%5], 1);
+      for (x = 0; x < 5; x++) for (y = 0; y < 5; y++) s[x+5*y] ^= d[x];
+      var b = new Array(25);
+      for (var i = 0; i < 25; i++) b[PI[i]] = rotl(s[i], RHO[i]);
+      for (y = 0; y < 5; y++) for (x = 0; x < 5; x++) {
+        s[x+5*y] = b[x+5*y] ^ ((~b[(x+1)%5+5*y]) & b[(x+2)%5+5*y]);
+      }
+      s[0] ^= RC[round];
+      for (var j = 0; j < 25; j++) s[j] &= MASK64;
+    }
+  }
+  // 输入 Uint8Array，输出 Uint8Array(32)。Keccak 填充 0x01…0x80（非 NIST SHA3 的 0x06）。
+  function keccak256(bytes) {
+    var RATE = 136;
+    var s = new Array(25).fill(0n);
+    var padded = Array.from(bytes);
+    padded.push(0x01);
+    while (padded.length % RATE !== RATE - 1) padded.push(0x00);
+    padded.push(0x80);
+    for (var off = 0; off < padded.length; off += RATE) {
+      for (var i = 0; i < RATE; i++) {
+        s[(i / 8) | 0] ^= BigInt(padded[off + i]) << BigInt(8 * (i % 8));
+      }
+      keccakF(s);
+    }
+    var out = new Uint8Array(32);
+    for (var k = 0; k < 32; k++) out[k] = Number((s[(k / 8) | 0] >> BigInt(8 * (k % 8))) & 0xffn);
+    return out;
+  }
+
+  // ---------- 字节 / hex 工具 ----------
+  function utf8(str) { return new TextEncoder().encode(str); }
+  function bytesToHex(b) {
+    var h = '';
+    for (var i = 0; i < b.length; i++) h += b[i].toString(16).padStart(2, '0');
+    return h;
+  }
+  function hexToBytes(hex) {
+    hex = hex.replace(/^0x/, '');
+    if (hex.length % 2) hex = '0' + hex;
+    var out = new Uint8Array(hex.length / 2);
+    for (var i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+  function keccakHex(bytes) { return bytesToHex(keccak256(bytes)); }
+  function selector(sig) { return keccakHex(utf8(sig)).slice(0, 8); }
+
+  // ---------- ABI 编码（string/uint256/bytes/address/bytes32） ----------
+  function wordFromBigInt(v) { return v.toString(16).padStart(64, '0'); }
+  function encodeTail(type, value) {
+    var data;
+    if (type === 'string') data = utf8(value);
+    else if (type === 'bytes') data = hexToBytes(value);
+    else throw new Error('tail type ' + type);
+    var hex = bytesToHex(data);
+    while (hex.length % 64) hex += '00';
+    return wordFromBigInt(BigInt(data.length)) + hex;
+  }
+  function encodeArgs(types, values) {
+    var head = '', tail = '', offset = types.length * 32;
+    types.forEach(function (type, i) {
+      var v = values[i];
+      if (type === 'string' || type === 'bytes') {
+        var t = encodeTail(type, v);
+        head += wordFromBigInt(BigInt(offset));
+        tail += t;
+        offset += t.length / 2;
+      } else if (type === 'uint256') {
+        head += wordFromBigInt(BigInt(v));
+      } else if (type === 'address') {
+        head += v.replace(/^0x/, '').toLowerCase().padStart(64, '0');
+      } else if (type === 'bytes32') {
+        head += v.replace(/^0x/, '').padEnd(64, '0');
+      } else throw new Error('type ' + type);
+    });
+    return head + tail;
+  }
+  function callData(sig, types, values) {
+    return '0x' + selector(sig) + encodeArgs(types, values);
+  }
+  function decodeAddress(hex) {
+    if (!hex || hex === '0x') return ZERO;
+    return '0x' + hex.replace(/^0x/, '').slice(-40).toLowerCase();
+  }
+  function decodeUint(hex) {
+    if (!hex || hex === '0x') return 0n;
+    return BigInt(hex);
+  }
+  function fmtEther(wei) {
+    wei = BigInt(wei);
+    var whole = wei / (10n ** 18n);
+    var frac = (wei % (10n ** 18n)).toString().padStart(18, '0').replace(/0+$/, '');
+    return whole.toString() + (frac ? '.' + frac.slice(0, 6) : '');
+  }
+
+  // ---------- RPC 读（公开 RPC，不依赖钱包） ----------
+  var rpcId = 0;
+  function rpc(method, params) {
+    return fetch(RPC, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: method, params: params })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+      return j.result;
+    });
+  }
+  function ethCall(sig, types, values) {
+    return rpc('eth_call', [{ to: CONTRACT, data: callData(sig, types, values) }, 'latest']);
+  }
+
+  // ---------- 钱包检测（复用 add 页逻辑） ----------
+  var walletsEl = document.getElementById('wallets');
+  var deeplinksEl = document.getElementById('deeplinks');
+  var diagEl = document.getElementById('diag');
+  var toastEl = document.getElementById('toast');
+  var seenProviders = [];
+  var walletCount = 0;
+  var provider = null;
+  var account = null;
+  var claimSignerAddr = null;
+
+  function toast(text, cls) {
+    toastEl.innerHTML = text;
+    toastEl.className = cls || '';
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function copyText(text, btn) {
+    function done() {
+      if (btn) { var old = btn.textContent; btn.textContent = '已复制'; setTimeout(function () { btn.textContent = old; }, 1500); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请长按手动复制。', 'warn'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  var enc = encodeURIComponent(PAGE_URL);
+  document.getElementById('dl-metamask').href = 'https://metamask.app.link/dapp/' + location.host + '/names';
+  document.getElementById('dl-okx').href = 'okx://wallet/dapp/url?dappUrl=' + enc;
+  document.getElementById('dl-trust').href = 'https://link.trustwallet.com/open_url?coin_id=60&url=' + enc;
+  document.getElementById('dl-coinbase').href = 'https://go.cb-w.com/dapp?cb_url=' + enc;
+  document.getElementById('dl-bitget').href = 'https://bkcode.vip?action=DApp&dappName=NodeLoc&url=' + enc;
+  document.getElementById('copyLink').addEventListener('click', function () { copyText(PAGE_URL, this); });
+
+  function requestVia(p, method, params) {
+    if (typeof p.request === 'function') return p.request({ method: method, params: params });
+    return new Promise(function (resolve, reject) {
+      var payload = { jsonrpc: '2.0', id: Date.now(), method: method, params: params };
+      function cb(err, res) {
+        if (err) { reject(err); return; }
+        if (res && res.error) { reject(res.error); return; }
+        resolve(res ? res.result : undefined);
+      }
+      if (typeof p.sendAsync === 'function') p.sendAsync(payload, cb);
+      else if (typeof p.send === 'function') p.send(payload, cb);
+      else reject(new Error('钱包不支持此请求方式'));
+    });
+  }
+  function walletRequest(method, params) {
+    if (!provider) return Promise.reject(new Error('还没连接钱包'));
+    return requestVia(provider, method, params);
+  }
+
+  function addWalletButton(p, name, icon) {
+    if (!p) return;
+    if (typeof p.request !== 'function' && typeof p.sendAsync !== 'function' && typeof p.send !== 'function') return;
+    if (seenProviders.indexOf(p) !== -1) return;
+    seenProviders.push(p);
+    var detecting = document.getElementById('detecting');
+    if (detecting) detecting.remove();
+    deeplinksEl.classList.add('hidden');
+    diagEl.classList.add('hidden');
+    var btn = document.createElement('button');
+    if (walletCount === 0) btn.className = 'primary';
+    walletCount++;
+    if (icon) {
+      var img = document.createElement('img');
+      img.src = icon; img.alt = '';
+      btn.appendChild(img);
+    }
+    btn.appendChild(document.createTextNode('连接 ' + name));
+    btn.addEventListener('click', function () { connect(p, name, btn); });
+    walletsEl.appendChild(btn);
+  }
+
+  window.addEventListener('eip6963:announceProvider', function (event) {
+    var detail = event.detail || {};
+    var info = detail.info || {};
+    addWalletButton(detail.provider, info.name || '钱包', info.icon);
+  });
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+
+  function identify(p) {
+    if (!p) return '钱包';
+    if (p.isRabby) return 'Rabby';
+    if (p.isOkxWallet || p.isOKExWallet) return 'OKX Wallet';
+    if (p.isTrust || p.isTrustWallet) return 'Trust Wallet';
+    if (p.isTokenPocket) return 'TokenPocket';
+    if (p.isCoinbaseWallet) return 'Coinbase Wallet';
+    if (p.isImToken) return 'imToken';
+    if (p.isBitKeep || p.isBitget) return 'Bitget Wallet';
+    if (p.isPhantom) return 'Phantom';
+    if (p.isBraveWallet) return 'Brave Wallet';
+    if (p.isMetaMask) return 'MetaMask';
+    return '钱包';
+  }
+  function collectCandidates() {
+    var candidates = [];
+    if (window.ethereum) {
+      if (Array.isArray(window.ethereum.providers) && window.ethereum.providers.length) {
+        window.ethereum.providers.forEach(function (p) { candidates.push({ p: p }); });
+      } else candidates.push({ p: window.ethereum });
+    }
+    if (window.tokenpocket && window.tokenpocket.ethereum) {
+      candidates.push({ p: window.tokenpocket.ethereum, name: 'TokenPocket' });
+    }
+    if (window.TPWallet && window.TPWallet.ethereum) {
+      candidates.push({ p: window.TPWallet.ethereum, name: 'TokenPocket' });
+    }
+    if (window.okxwallet) candidates.push({ p: window.okxwallet });
+    if (window.bitkeep && window.bitkeep.ethereum) candidates.push({ p: window.bitkeep.ethereum });
+    if (window.phantom && window.phantom.ethereum) candidates.push({ p: window.phantom.ethereum });
+    return candidates;
+  }
+  function fallbackDetect() {
+    collectCandidates().forEach(function (c) {
+      var name = identify(c.p);
+      if (name === '钱包' && c.name) name = c.name;
+      addWalletButton(c.p, name);
+    });
+  }
+  function showDiagnostics() {
+    var ua = navigator.userAgent || '';
+    if (ua.length > 140) ua = ua.slice(0, 140) + '…';
+    function yn(v) { return v ? '有' : '无'; }
+    diagEl.textContent =
+      '诊断：window.ethereum ' + yn(window.ethereum) +
+      ' · window.tokenpocket ' + yn(window.tokenpocket) +
+      ' · tokenpocket.ethereum ' + yn(window.tokenpocket && window.tokenpocket.ethereum) +
+      ' · window.TPWallet ' + yn(window.TPWallet) +
+      ' · window.okxwallet ' + yn(window.okxwallet) +
+      '。TokenPocket 请先切换到以太坊 / EVM 钱包再刷新。UA: ' + ua;
+    diagEl.classList.remove('hidden');
+  }
+  function detect(isFinal) {
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+    fallbackDetect();
+    if (isFinal && walletCount === 0) {
+      var detecting = document.getElementById('detecting');
+      if (detecting) detecting.remove();
+      deeplinksEl.classList.remove('hidden');
+      showDiagnostics();
+    }
+  }
+  window.addEventListener('ethereum#initialized', function () { detect(false); });
+  [0, 300, 800, 1500, 3000].forEach(function (ms, i, arr) {
+    setTimeout(function () { detect(i === arr.length - 1); }, ms);
+  });
+
+  // ---------- 连接与账户状态 ----------
+  function shortAddr(a) { return a ? a.slice(0, 6) + '…' + a.slice(-4) : ''; }
+
+  function refreshAccount() {
+    if (!provider || !account) return Promise.resolve();
+    return Promise.all([
+      walletRequest('eth_chainId', []),
+      rpc('eth_getBalance', [account, 'latest']).catch(function () { return null; })
+    ]).then(function (res) {
+      var chainId = parseInt(res[0], 16);
+      var bal = res[1];
+      var onChain = chainId === CHAIN_ID;
+      var html = '已连接 <span class="mono">' + esc(account) + '</span>';
+      if (bal !== null) html += '<br>余额 <b>' + fmtEther(BigInt(bal)) + ' NLOC</b>';
+      html += '<br>当前网络：' + (onChain ? '<span class="ok">NodeLoc</span>' :
+        '<span class="warn">不是 NodeLoc（chainId ' + chainId + '），操作前请切换</span>');
+      if (claimSignerAddr && account.toLowerCase() === claimSignerAddr) {
+        html += '<br><span class="ok">你是凭证签发方（claimSigner），管理员区已开启。</span>';
+      }
+      document.getElementById('accountInfo').innerHTML = html;
+      document.getElementById('accountBox').classList.remove('hidden');
+      document.getElementById('switchBtn').classList.toggle('hidden', onChain);
+      document.getElementById('adminCard').classList.toggle('hidden',
+        !(claimSignerAddr && account.toLowerCase() === claimSignerAddr));
+    }).catch(function (e) {
+      toast('读取账户状态失败：' + esc(e.message || e), 'err');
+    });
+  }
+
+  function connect(p, name, btn) {
+    btn.disabled = true;
+    toast('正在连接 ' + esc(name) + '，请在钱包弹窗里确认…');
+    requestVia(p, 'eth_requestAccounts', []).then(function (accounts) {
+      if (!accounts || !accounts.length) throw new Error('钱包没有返回账户');
+      provider = p;
+      account = accounts[0].toLowerCase();
+      walletsEl.classList.add('hidden');
+      toast('✅ 已连接 ' + esc(name) + '：' + esc(shortAddr(account)), 'ok');
+      if (typeof p.on === 'function') {
+        p.on('accountsChanged', function (accs) {
+          account = accs && accs.length ? accs[0].toLowerCase() : null;
+          refreshAccount();
+          if (currentLabel) query(currentLabel);
+        });
+        p.on('chainChanged', function () { refreshAccount(); });
+      }
+      return refreshAccount();
+    }).then(function () {
+      if (currentLabel) query(currentLabel);
+    }).catch(function (err) {
+      if (err && err.code === 4001) toast('你取消了连接。再点一次并在钱包里确认。', 'warn');
+      else toast('❌ 连接失败：' + esc((err && err.message) || err), 'err');
+    }).then(function () { btn.disabled = false; });
+  }
+
+  document.getElementById('switchBtn').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }])
+      .catch(function (err) {
+        if (err && (err.code === 4902 || /not added|unrecognized/i.test(err.message || ''))) {
+          return walletRequest('wallet_addEthereumChain', [CHAIN_PARAMS]).then(function () {
+            return walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }]);
+          });
+        }
+        throw err;
+      })
+      .then(function () { toast('✅ 已切换到 NodeLoc 网络。', 'ok'); return refreshAccount(); })
+      .catch(function (err) {
+        if (err && err.code === 4001) toast('你取消了切换。', 'warn');
+        else toast('❌ 切换失败：' + esc((err && err.message) || err) + '。可以打开 <a href="/add">添加网络页</a> 一键添加。', 'err');
+      })
+      .then(function () { btn.disabled = false; });
+  });
+
+  // claimSigner 地址（判断管理员区 / 自签认领）
+  ethCall('claimSigner()', [], []).then(function (hex) {
+    claimSignerAddr = decodeAddress(hex);
+    if (account) refreshAccount();
+  }).catch(function () { /* 读不到就不开管理员区 */ });
+
+  // ---------- 域名查询与操作 ----------
+  var currentLabel = null;
+  var labelInput = document.getElementById('labelInput');
+  var queryResult = document.getElementById('queryResult');
+
+  function normalizeLabel(raw) {
+    var s = (raw || '').trim().toLowerCase();
+    s = s.replace(/\.nodeloc$/, '').replace(/\.loc$/, '');
+    return s;
+  }
+  function validateLabel(label) {
+    if (label.length < 3 || label.length > 32) return '名字长度要 3–32 位。';
+    if (!/^[a-z0-9-]+$/.test(label)) return '只能用小写字母、数字和连字符。';
+    if (label[0] === '-' || label[label.length - 1] === '-') return '不能以连字符开头或结尾。';
+    if (RESERVED.indexOf(label) !== -1) return '「' + label + '」是保留名，不能注册。';
+    return null;
+  }
+  function fmtTime(sec) {
+    var d = new Date(Number(sec) * 1000);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' +
+      String(d.getMinutes()).padStart(2, '0');
+  }
+  function isMine(addr) { return account && addr && addr.toLowerCase() === account; }
+
+  function query(rawLabel) {
+    var label = normalizeLabel(rawLabel);
+    var err = validateLabel(label);
+    if (err) { queryResult.innerHTML = '<div class="status err">' + esc(err) + '</div>'; return; }
+    currentLabel = label;
+    labelInput.value = label;
+    queryResult.innerHTML = '<div class="status">查询中…</div>';
+    Promise.all([
+      ethCall('resolveIdentity(string)', ['string'], [label]),
+      ethCall('resolveLoc(string)', ['string'], [label]),
+      ethCall('locExpiry(string)', ['string'], [label]),
+      ethCall('priceOf(string)', ['string'], [label])
+    ]).then(function (res) {
+      renderResult(label, decodeAddress(res[0]), decodeAddress(res[1]),
+        decodeUint(res[2]), decodeUint(res[3]));
+    }).catch(function (e) {
+      queryResult.innerHTML = '<div class="status err">查询失败：' + esc(e.message || e) + '</div>';
+    });
+  }
+
+  function holderHtml(holder) {
+    return '<span class="mono"><a href="' + EXPLORER + '/address/' + holder + '" target="_blank" rel="noopener">' +
+      esc(holder) + '</a></span>' + (isMine(holder) ? '<span class="tag mine">你持有</span>' : '');
+  }
+
+  function renderResult(label, idHolder, locHolder, locExpiry, price) {
+    var now = Math.floor(Date.now() / 1000);
+    var locExpired = locExpiry > 0n && Number(locExpiry) <= now;
+    var html = '';
+
+    // .nodeloc 身份名
+    html += '<div class="divider"></div><h2 style="margin-top:14px">' + esc(label) + '.nodeloc' +
+      (idHolder === ZERO ? '<span class="tag free">未认领</span>' :
+        isMine(idHolder) ? '<span class="tag mine">你持有</span>' : '<span class="tag taken">已认领</span>') + '</h2>';
+    if (idHolder === ZERO) {
+      html += '<p class="small">身份名免费认领，需要管理员签发的凭证（凭证绑定这个名字和你的钱包地址）。</p>';
+      if (account && claimSignerAddr && account === claimSignerAddr) {
+        html += '<button class="primary" id="selfClaimBtn">自签凭证并认领 ' + esc(label) + '.nodeloc</button>';
+      }
+      html += '<textarea id="voucherInput" placeholder="粘贴管理员发给你的凭证（JSON 或 deadline + 签名）"></textarea>' +
+        '<button id="claimBtn">用凭证认领</button>';
+    } else {
+      html += '<div class="status">持有者 ' + holderHtml(idHolder) + '<br>永久有效，不用续费。</div>';
+      if (isMine(idHolder)) {
+        html += '<div class="row"><input id="transferIdTo" placeholder="转让到地址 0x…" autocomplete="off" spellcheck="false">' +
+          '<button id="transferIdBtn">转让</button></div>';
+      }
+    }
+
+    // .loc 抢注名
+    html += '<div class="divider"></div><h2 style="margin-top:14px">' + esc(label) + '.loc' +
+      (locHolder === ZERO ? '<span class="tag free">可注册</span>' :
+        isMine(locHolder) ? '<span class="tag mine">你持有</span>' : '<span class="tag taken">已注册</span>') + '</h2>';
+    if (locHolder === ZERO) {
+      html += '<div class="status">价格 <b>' + fmtEther(price) + ' NLOC</b> / 365 天，注册费进社区金库。' +
+        (locExpired ? '<br><span class="warn">上一个持有者已过期，现在可以重新注册。</span>' : '') + '</div>' +
+        '<button class="primary" id="registerBtn">抢注 ' + esc(label) + '.loc（' + fmtEther(price) + ' NLOC）</button>';
+    } else {
+      html += '<div class="status">持有者 ' + holderHtml(locHolder) +
+        '<br>到期 ' + fmtTime(locExpiry) + '（续费 ' + fmtEther(price) + ' NLOC / 365 天）</div>';
+      if (isMine(locHolder)) {
+        html += '<button class="primary" id="renewBtn">续费 365 天（' + fmtEther(price) + ' NLOC）</button>' +
+          '<div class="row"><input id="transferLocTo" placeholder="转让到地址 0x…" autocomplete="off" spellcheck="false">' +
+          '<button id="transferLocBtn">转让</button></div>';
+      }
+    }
+    queryResult.innerHTML = html;
+
+    var b;
+    if ((b = document.getElementById('registerBtn'))) b.addEventListener('click', function () {
+      sendTx('registerLoc(string)', ['string'], [label], price, '抢注 ' + label + '.loc', this);
+    });
+    if ((b = document.getElementById('renewBtn'))) b.addEventListener('click', function () {
+      sendTx('renewLoc(string)', ['string'], [label], price, '续费 ' + label + '.loc', this);
+    });
+    if ((b = document.getElementById('claimBtn'))) b.addEventListener('click', function () {
+      claimWithVoucher(label, this);
+    });
+    if ((b = document.getElementById('selfClaimBtn'))) b.addEventListener('click', function () {
+      selfClaim(label, this);
+    });
+    if ((b = document.getElementById('transferIdBtn'))) b.addEventListener('click', function () {
+      transfer('transferIdentity(string,address)', label, 'transferIdTo', label + '.nodeloc', this);
+    });
+    if ((b = document.getElementById('transferLocBtn'))) b.addEventListener('click', function () {
+      transfer('transferLoc(string,address)', label, 'transferLocTo', label + '.loc', this);
+    });
+  }
+
+  document.getElementById('queryBtn').addEventListener('click', function () { query(labelInput.value); });
+  labelInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') query(labelInput.value); });
+
+  // ---------- 交易发送与确认 ----------
+  function ensureReady() {
+    if (!provider || !account) {
+      toast('先连接钱包再操作（查询不用连）。', 'warn');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return Promise.reject(new Error('no wallet'));
+    }
+    return walletRequest('eth_chainId', []).then(function (hex) {
+      if (parseInt(hex, 16) !== CHAIN_ID) {
+        toast('当前不在 NodeLoc 网络，请先点上方按钮切换。', 'warn');
+        document.getElementById('switchBtn').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        throw new Error('wrong chain');
+      }
+    });
+  }
+
+  function sendTx(sig, types, values, valueWei, desc, btn) {
+    if (btn) btn.disabled = true;
+    ensureReady().then(function () {
+      toast('正在请求钱包确认：' + esc(desc) + '…');
+      return walletRequest('eth_sendTransaction', [{
+        from: account,
+        to: CONTRACT,
+        value: '0x' + BigInt(valueWei || 0).toString(16),
+        data: callData(sig, types, values)
+      }]);
+    }).then(function (hash) {
+      toast('已发送 ' + esc(desc) + '，交易 <a href="' + EXPLORER + '/tx/' + hash +
+        '" target="_blank" rel="noopener" class="mono">' + esc(hash) + '</a><br>等待确认…');
+      return waitReceipt(hash);
+    }).then(function (receipt) {
+      if (receipt && receipt.status === '0x1') {
+        toast('✅ ' + esc(desc) + ' 成功！', 'ok');
+      } else {
+        toast('❌ ' + esc(desc) + ' 交易失败（链上回滚），常见原因：名字刚被别人抢走、凭证无效或余额不足。', 'err');
+      }
+      refreshAccount();
+      if (currentLabel) query(currentLabel);
+    }).catch(function (err) {
+      if (err && (err.message === 'no wallet' || err.message === 'wrong chain')) return;
+      if (err && err.code === 4001) toast('你取消了交易。', 'warn');
+      else toast('❌ ' + esc(desc) + ' 失败：' + esc((err && err.message) || err), 'err');
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+
+  function waitReceipt(hash) {
+    var tries = 0;
+    return new Promise(function (resolve) {
+      (function poll() {
+        rpc('eth_getTransactionReceipt', [hash]).then(function (r) {
+          if (r) { resolve(r); return; }
+          if (++tries > 40) { resolve(null); return; }
+          setTimeout(poll, 3000);
+        }).catch(function () {
+          if (++tries > 40) { resolve(null); return; }
+          setTimeout(poll, 3000);
+        });
+      })();
+    });
+  }
+
+  function transfer(sig, label, inputId, name, btn) {
+    var to = document.getElementById(inputId).value.trim().toLowerCase();
+    if (!/^0x[0-9a-f]{40}$/.test(to)) { toast('转让地址格式不对，要 0x 开头 40 位十六进制。', 'err'); return; }
+    if (to === ZERO) { toast('不能转让到零地址。', 'err'); return; }
+    if (!window.confirm('确认把 ' + name + ' 转让到 ' + to + '？转出后不能撤回。')) return;
+    sendTx(sig, ['string', 'address'], [label, to], 0, '转让 ' + name, btn);
+  }
+
+  // ---------- 认领凭证（EIP-712 结构化签名，钱包显示可读字段）----------
+  function voucherTypedData(label, claimant, deadline) {
+    return {
+      types: {
+        EIP712Domain: [
+          { name: 'name', type: 'string' },
+          { name: 'version', type: 'string' },
+          { name: 'chainId', type: 'uint256' },
+          { name: 'verifyingContract', type: 'address' }
+        ],
+        Claim: [
+          { name: 'label', type: 'string' },
+          { name: 'claimant', type: 'address' },
+          { name: 'deadline', type: 'uint256' }
+        ]
+      },
+      primaryType: 'Claim',
+      domain: {
+        name: 'NodeLocRegistrar',
+        version: '1',
+        chainId: CHAIN_ID,
+        verifyingContract: CONTRACT
+      },
+      message: { label: label, claimant: claimant, deadline: deadline }
+    };
+  }
+
+  function parseVoucher(text) {
+    text = (text || '').trim();
+    if (!text) return null;
+    try {
+      var j = JSON.parse(text);
+      if (j && j.signature && j.deadline) return j;
+    } catch (e) { /* 不是 JSON，走正则 */ }
+    var sig = text.match(/0x[0-9a-fA-F]{130}/);
+    var nums = text.replace(/0x[0-9a-fA-F]+/g, ' ').match(/\d{9,}/g);
+    if (sig && nums) return { deadline: Number(nums[0]), signature: sig[0] };
+    return null;
+  }
+
+  function claimWithVoucher(label, btn) {
+    var v = parseVoucher(document.getElementById('voucherInput').value);
+    if (!v) { toast('凭证格式不对：粘贴管理员给你的完整凭证文本（JSON，或 deadline + 签名）。', 'err'); return; }
+    if (v.label && normalizeLabel(v.label) !== label) {
+      toast('这张凭证是给「' + esc(v.label) + '」的，不是「' + esc(label) + '」。', 'err'); return;
+    }
+    if (v.claimant && account && v.claimant.toLowerCase() !== account) {
+      toast('这张凭证绑定的是 ' + esc(v.claimant) + '，和当前连接账户不一致，换那个账户再认领。', 'err'); return;
+    }
+    if (Number(v.deadline) * 1000 < Date.now()) { toast('凭证已过期，请管理员重新签发。', 'err'); return; }
+    sendTx('claimIdentity(string,uint256,bytes)', ['string', 'uint256', 'bytes'],
+      [label, BigInt(v.deadline), v.signature], 0, '认领 ' + label + '.nodeloc', btn);
+  }
+
+  function signVoucher(label, claimant, deadline) {
+    // EIP-712：MetaMask 显示「label / claimant / deadline」可读字段，不再是哈希乱码
+    var typedData = voucherTypedData(label, claimant, deadline);
+    return walletRequest('eth_signTypedData_v4', [account, JSON.stringify(typedData)]);
+  }
+
+  function selfClaim(label, btn) {
+    if (btn) btn.disabled = true;
+    ensureReady().then(function () {
+      var deadline = Math.floor(Date.now() / 1000) + 3600;
+      toast('正在自签认领凭证，请在钱包弹窗里确认签名…');
+      return signVoucher(label, account, deadline).then(function (sig) {
+        if (btn) btn.disabled = false;
+        sendTx('claimIdentity(string,uint256,bytes)', ['string', 'uint256', 'bytes'],
+          [label, BigInt(deadline), sig], 0, '认领 ' + label + '.nodeloc', btn);
+      });
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      if (err && (err.message === 'no wallet' || err.message === 'wrong chain')) return;
+      if (err && err.code === 4001) toast('你取消了签名。', 'warn');
+      else toast('❌ 签名失败：' + esc((err && err.message) || err), 'err');
+    });
+  }
+
+  // ---------- 管理员区 ----------
+  document.getElementById('adminGenBtn').addEventListener('click', function () {
+    var btn = this;
+    var label = normalizeLabel(document.getElementById('adminLabel').value);
+    var claimant = document.getElementById('adminClaimant').value.trim().toLowerCase();
+    var days = Math.max(1, Math.min(365, Number(document.getElementById('adminDays').value) || 7));
+    var err = validateLabel(label);
+    if (err) { toast(esc(err), 'err'); return; }
+    if (!/^0x[0-9a-f]{40}$/.test(claimant)) { toast('认领人地址格式不对。', 'err'); return; }
+    btn.disabled = true;
+    ensureReady().then(function () {
+      var deadline = Math.floor(Date.now() / 1000) + days * 86400;
+      toast('正在签发凭证，请在钱包弹窗里确认签名…');
+      return signVoucher(label, claimant, deadline).then(function (sig) {
+        var voucher = {
+          label: label, claimant: claimant, deadline: deadline, signature: sig,
+          contract: CONTRACT, chainId: CHAIN_ID
+        };
+        var out = document.getElementById('adminOut');
+        out.value = JSON.stringify(voucher);
+        out.classList.remove('hidden');
+        document.getElementById('adminCopyBtn').classList.remove('hidden');
+        toast('✅ 凭证已生成（' + esc(label) + '.nodeloc → ' + esc(shortAddr(claimant)) +
+          '，' + days + ' 天有效），复制后发给对方。', 'ok');
+      });
+    }).catch(function (err2) {
+      if (err2 && (err2.message === 'no wallet' || err2.message === 'wrong chain')) return;
+      if (err2 && err2.code === 4001) toast('你取消了签名。', 'warn');
+      else toast('❌ 签发失败：' + esc((err2 && err2.message) || err2), 'err');
+    }).then(function () { btn.disabled = false; });
+  });
+  document.getElementById('adminCopyBtn').addEventListener('click', function () {
+    copyText(document.getElementById('adminOut').value, this);
+  });
+
+  // 支持 ?name=alice 预填查询
+  var preset = new URLSearchParams(location.search).get('name');
+  if (preset) query(preset);
+})();
+</script>
+</body>
+</html>

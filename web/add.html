@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>添加 NodeLoc 网络到钱包</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin: 0; padding: 24px 16px; background: #0f1115; color: #e8eaed; }
+  .card { max-width: 480px; margin: 0 auto; background: #1a1d24; border-radius: 16px;
+          padding: 28px 22px; box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+  h1 { font-size: 22px; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 34px; height: 34px; }
+  h2 { font-size: 16px; margin: 22px 0 4px; }
+  p { color: #9aa0a6; line-height: 1.6; font-size: 15px; }
+  button, a.btn { display: flex; align-items: center; justify-content: center; gap: 10px;
+           width: 100%; box-sizing: border-box; padding: 15px; font-size: 16px; font-weight: 600;
+           background: #2c3038; color: #e8eaed; border: 1px solid #3c4048; border-radius: 12px;
+           cursor: pointer; margin: 10px 0 0; text-decoration: none; }
+  button.primary { background: #f6851b; border-color: #f6851b; color: #fff; }
+  button:active, a.btn:active { opacity: .85; }
+  button:disabled { opacity: .5; }
+  button img { width: 24px; height: 24px; border-radius: 6px; }
+  #result { min-height: 24px; font-size: 15px; line-height: 1.6; word-break: break-all; margin-top: 12px; }
+  .ok { color: #34a853; } .err { color: #f28b82; } .warn { color: #fdd663; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+  td { padding: 9px 6px; border-top: 1px solid #2c3038; vertical-align: middle; }
+  td:first-child { color: #9aa0a6; white-space: nowrap; width: 84px; }
+  td.val { word-break: break-all; }
+  td.act { width: 58px; text-align: right; }
+  button.copy { width: auto; display: inline-block; padding: 6px 12px; font-size: 13px;
+                font-weight: 500; margin: 0; border-radius: 8px; }
+  .foot { text-align: center; color: #5f6368; font-size: 13px; margin-top: 18px; }
+  .diag { color: #5f6368; font-size: 12px; line-height: 1.6; margin-top: 14px;
+          word-break: break-all; border-top: 1px solid #2c3038; padding-top: 10px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1><img src="/icon.svg" alt="NLOC">添加 NodeLoc 网络</h1>
+  <p>NodeLoc 社区链，代币 NLOC（1 NLOC = 1 社区能量）。选择你的钱包，一键添加网络：</p>
+
+  <div id="wallets"><p id="detecting">正在检测钱包…</p></div>
+
+  <div id="deeplinks" class="hidden">
+    <p>没有检测到钱包。如果你是在手机普通浏览器里打开本页，点下面按钮在钱包 App 里打开本页，再点添加：</p>
+    <a class="btn" id="dl-metamask" href="#">在 MetaMask 中打开</a>
+    <a class="btn" id="dl-okx" href="#">在 OKX Wallet 中打开</a>
+    <a class="btn" id="dl-trust" href="#">在 Trust Wallet 中打开</a>
+    <a class="btn" id="dl-coinbase" href="#">在 Coinbase Wallet 中打开</a>
+    <a class="btn" id="dl-bitget" href="#">在 Bitget Wallet 中打开</a>
+    <button id="copyLink">复制本页链接</button>
+    <p>用 TokenPocket、imToken、Rabby 等其他钱包：复制上面的链接，粘贴到钱包的内置浏览器（发现 / DApp 浏览器）打开即可。</p>
+  </div>
+
+  <div id="diag" class="diag hidden"></div>
+
+  <div id="result"></div>
+
+  <h2>域名</h2>
+  <p>网络加好后，去域名页认领你的 xxx.nodeloc 身份名，或抢注 xxx.loc：</p>
+  <a class="btn" href="/names">打开域名认领 / 抢注页</a>
+
+  <h2>手动添加参数</h2>
+  <table>
+    <tr><td>网络名称</td><td class="val">NodeLoc</td>
+        <td class="act"><button class="copy" data-copy="NodeLoc">复制</button></td></tr>
+    <tr><td>RPC URL</td><td class="val">https://nl-rpc.lezi.chat</td>
+        <td class="act"><button class="copy" data-copy="https://nl-rpc.lezi.chat">复制</button></td></tr>
+    <tr><td>链 ID</td><td class="val">20261212</td>
+        <td class="act"><button class="copy" data-copy="20261212">复制</button></td></tr>
+    <tr><td>货币符号</td><td class="val">NLOC</td>
+        <td class="act"><button class="copy" data-copy="NLOC">复制</button></td></tr>
+    <tr><td>区块浏览器</td><td class="val">https://nl-explorer.lezi.chat</td>
+        <td class="act"><button class="copy" data-copy="https://nl-explorer.lezi.chat">复制</button></td></tr>
+  </table>
+  <p>手动填写时如果钱包提示「链 ID 与网络名称不匹配」，那是它对未登记自定义链的警告；用本页一键添加可以绕开。</p>
+</div>
+<div class="foot">NodeLoc 社区链 · 测试阶段，NLOC 暂无价值，请勿投入真钱</div>
+<script>
+(function () {
+  var PAGE_URL = location.protocol + '//' + location.host + '/add';
+  var CHAIN = {
+    chainId: '0x135295c',
+    chainName: 'NodeLoc',
+    nativeCurrency: { name: 'NLOC', symbol: 'NLOC', decimals: 18 },
+    rpcUrls: ['https://nl-rpc.lezi.chat'],
+    blockExplorerUrls: ['https://nl-explorer.lezi.chat'],
+    iconUrls: ['https://nl-rpc.lezi.chat/icon.png']
+  };
+  var walletsEl = document.getElementById('wallets');
+  var deeplinksEl = document.getElementById('deeplinks');
+  var diagEl = document.getElementById('diag');
+  var result = document.getElementById('result');
+  var seenProviders = [];
+  var walletCount = 0;
+
+  function show(text, cls) {
+    result.textContent = text;
+    result.className = cls || '';
+  }
+
+  function copyText(text, btn) {
+    function done() {
+      if (btn) { var old = btn.textContent; btn.textContent = '已复制'; setTimeout(function () { btn.textContent = old; }, 1500); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { show('复制失败，请长按手动复制：' + text, 'warn'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  document.querySelectorAll('button.copy').forEach(function (b) {
+    b.addEventListener('click', function () { copyText(b.getAttribute('data-copy'), b); });
+  });
+  document.getElementById('copyLink').addEventListener('click', function () { copyText(PAGE_URL, this); });
+
+  // 深链（无 provider 时显示）
+  var enc = encodeURIComponent(PAGE_URL);
+  document.getElementById('dl-metamask').href = 'https://metamask.app.link/dapp/' + location.host + '/add';
+  document.getElementById('dl-okx').href = 'okx://wallet/dapp/url?dappUrl=' + enc;
+  document.getElementById('dl-trust').href = 'https://link.trustwallet.com/open_url?coin_id=60&url=' + enc;
+  document.getElementById('dl-coinbase').href = 'https://go.cb-w.com/dapp?cb_url=' + enc;
+  document.getElementById('dl-bitget').href = 'https://bkcode.vip?action=DApp&dappName=NodeLoc&url=' + enc;
+
+  // 兼容只有 sendAsync/send 的老式 provider（如部分钱包 WebView 注入）
+  function requestVia(provider, method, params) {
+    if (typeof provider.request === 'function') {
+      return provider.request({ method: method, params: params });
+    }
+    return new Promise(function (resolve, reject) {
+      var payload = { jsonrpc: '2.0', id: Date.now(), method: method, params: params };
+      function cb(err, res) {
+        if (err) { reject(err); return; }
+        if (res && res.error) { reject(res.error); return; }
+        resolve(res ? res.result : undefined);
+      }
+      if (typeof provider.sendAsync === 'function') provider.sendAsync(payload, cb);
+      else if (typeof provider.send === 'function') provider.send(payload, cb);
+      else reject(new Error('钱包不支持此请求方式'));
+    });
+  }
+
+  function addChain(provider, name, btn) {
+    btn.disabled = true;
+    show('正在请求 ' + name + ' 添加网络，请在钱包弹窗里确认…');
+    requestVia(provider, 'wallet_addEthereumChain', [CHAIN])
+      .then(function () {
+        show('✅ NodeLoc 网络已添加到 ' + name + '，正在切换…', 'ok');
+        return requestVia(provider, 'wallet_switchEthereumChain', [{ chainId: CHAIN.chainId }])
+          .then(function () { show('✅ 已添加并切换到 NodeLoc 网络，现在能看到 NLOC 余额了。', 'ok'); })
+          .catch(function () { show('✅ NodeLoc 网络已添加。如果没有自动切换，在 ' + name + ' 里手动选 NodeLoc 网络。', 'ok'); });
+      })
+      .catch(function (err) {
+        if (err && err.code === 4001) {
+          show('你取消了添加。再点一次按钮，并在 ' + name + ' 弹窗里点确认。', 'warn');
+        } else {
+          var msg = (err && err.message) ? err.message : String(err);
+          show('❌ 添加失败：' + msg + '。可以按下面表格在钱包里手动添加，或换个钱包重试。', 'err');
+        }
+      })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function addWalletButton(provider, name, icon) {
+    if (!provider) return;
+    if (typeof provider.request !== 'function' &&
+        typeof provider.sendAsync !== 'function' &&
+        typeof provider.send !== 'function') return;
+    if (seenProviders.indexOf(provider) !== -1) return;
+    seenProviders.push(provider);
+    var detecting = document.getElementById('detecting');
+    if (detecting) detecting.remove();
+    deeplinksEl.classList.add('hidden');
+    diagEl.classList.add('hidden');
+    var btn = document.createElement('button');
+    if (walletCount === 0) btn.className = 'primary';
+    walletCount++;
+    if (icon) {
+      var img = document.createElement('img');
+      img.src = icon; img.alt = '';
+      btn.appendChild(img);
+    }
+    btn.appendChild(document.createTextNode('一键添加到 ' + name));
+    btn.addEventListener('click', function () { addChain(provider, name, btn); });
+    walletsEl.appendChild(btn);
+  }
+
+  // EIP-6963 多钱包发现
+  window.addEventListener('eip6963:announceProvider', function (event) {
+    var detail = event.detail || {};
+    var info = detail.info || {};
+    addWalletButton(detail.provider, info.name || '钱包', info.icon);
+  });
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+
+  function identify(p) {
+    if (!p) return '钱包';
+    if (p.isRabby) return 'Rabby';
+    if (p.isOkxWallet || p.isOKExWallet) return 'OKX Wallet';
+    if (p.isTrust || p.isTrustWallet) return 'Trust Wallet';
+    if (p.isTokenPocket) return 'TokenPocket';
+    if (p.isCoinbaseWallet) return 'Coinbase Wallet';
+    if (p.isImToken) return 'imToken';
+    if (p.isBitKeep || p.isBitget) return 'Bitget Wallet';
+    if (p.isPhantom) return 'Phantom';
+    if (p.isBraveWallet) return 'Brave Wallet';
+    if (p.isMetaMask) return 'MetaMask';
+    return '钱包';
+  }
+
+  function collectCandidates() {
+    var candidates = []; // { p: provider, name: 强制显示名（可空） }
+    if (window.ethereum) {
+      if (Array.isArray(window.ethereum.providers) && window.ethereum.providers.length) {
+        window.ethereum.providers.forEach(function (p) { candidates.push({ p: p }); });
+      } else {
+        candidates.push({ p: window.ethereum });
+      }
+    }
+    // TokenPocket 专有注入对象（tp-js-sdk 文档：window.tokenpocket.ethereum）
+    if (window.tokenpocket && window.tokenpocket.ethereum) {
+      candidates.push({ p: window.tokenpocket.ethereum, name: 'TokenPocket' });
+    }
+    if (window.TPWallet && window.TPWallet.ethereum) {
+      candidates.push({ p: window.TPWallet.ethereum, name: 'TokenPocket' });
+    }
+    if (window.okxwallet) candidates.push({ p: window.okxwallet });
+    if (window.bitkeep && window.bitkeep.ethereum) candidates.push({ p: window.bitkeep.ethereum });
+    if (window.phantom && window.phantom.ethereum) candidates.push({ p: window.phantom.ethereum });
+    return candidates;
+  }
+
+  function fallbackDetect() {
+    collectCandidates().forEach(function (c) {
+      var name = identify(c.p);
+      if (name === '钱包' && c.name) name = c.name;
+      addWalletButton(c.p, name);
+    });
+  }
+
+  function showDiagnostics() {
+    var ua = navigator.userAgent || '';
+    if (ua.length > 140) ua = ua.slice(0, 140) + '…';
+    function yn(v) { return v ? '有' : '无'; }
+    diagEl.textContent =
+      '诊断：window.ethereum ' + yn(window.ethereum) +
+      ' · window.tokenpocket ' + yn(window.tokenpocket) +
+      ' · tokenpocket.ethereum ' + yn(window.tokenpocket && window.tokenpocket.ethereum) +
+      ' · window.TPWallet ' + yn(window.TPWallet) +
+      ' · window.okxwallet ' + yn(window.okxwallet) +
+      '。如果你在 TokenPocket 里打开本页却没识别到：先把 TokenPocket 当前钱包切换到以太坊 / EVM 网络（选中非 EVM 链时它不注入以太坊 provider），再刷新本页。UA: ' + ua;
+    diagEl.classList.remove('hidden');
+  }
+
+  // 轮询重试：部分钱包 WebView 注入较晚，多次重查 + 重新请求 EIP-6963
+  function detect(isFinal) {
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+    fallbackDetect();
+    if (isFinal && walletCount === 0) {
+      var detecting = document.getElementById('detecting');
+      if (detecting) detecting.remove();
+      deeplinksEl.classList.remove('hidden');
+      showDiagnostics();
+    }
+  }
+
+  window.addEventListener('ethereum#initialized', function () { detect(false); });
+  [0, 300, 800, 1500, 3000].forEach(function (ms, i, arr) {
+    setTimeout(function () { detect(i === arr.length - 1); }, ms);
+  });
+})();
+</script>
+</body>
+</html>

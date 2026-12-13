@@ -1,0 +1,21 @@
+# 钱包与密钥，绝不入库
+wallet/
+keystore/
+*.pem
+*.key
+.env
+password.txt
+*password*
+
+# 节点数据
+nodeloc-data/
+data/
+dag/
+*.db
+*.sqlite*
+
+# 构建与缓存
+__pycache__/
+contracts/build/
+contracts/testchain/
+*.bak-*

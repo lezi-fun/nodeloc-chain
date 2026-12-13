@@ -1,0 +1,110 @@
+diff --git a/params/types/ctypes/ethash_reward.go b/params/types/ctypes/ethash_reward.go
+index 9fa182e..d570a81 100644
+--- a/params/types/ctypes/ethash_reward.go
++++ b/params/types/ctypes/ethash_reward.go
+@@ -23,6 +23,18 @@ import (
+ 	"github.com/holiman/uint256"
+ )
+ 
++// NodeLoc chain (chainId 20261212) reward reduction:
++// from NodeLocRewardActivationBlock onward the static block reward drops
++// from 2 NLOC to 0.02 NLOC. Uncle rewards are fractions of the static
++// reward, so they scale down proportionally. Blocks before activation
++// keep the original reward, so existing history stays valid.
++var (
++	NodeLocChainID               = big.NewInt(20261212)
++	NodeLocRewardActivationBlock = uint64(6500)
++	// 0.02 NLOC in wei.
++	NodeLocBlockRewardAfterActivation = uint256.NewInt(2e16)
++)
++
+ func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
+ 	// Select the correct block reward based on chain progression
+ 	blockReward := vars.FrontierBlockReward
+@@ -30,6 +42,11 @@ func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
+ 		return blockReward
+ 	}
+ 
++	if c.GetChainID() != nil && c.GetChainID().Cmp(NodeLocChainID) == 0 &&
++		n.IsUint64() && n.Uint64() >= NodeLocRewardActivationBlock {
++		return new(uint256.Int).Set(NodeLocBlockRewardAfterActivation)
++	}
++
+ 	if c.IsEnabled(c.GetEthashEIP1234Transition, n) {
+ 		return vars.EIP1234FBlockReward
+ 	} else if c.IsEnabled(c.GetEthashEIP649Transition, n) {
+diff --git a/params/mutations/rewards_nodeloc_test.go b/params/mutations/rewards_nodeloc_test.go
+new file mode 100644
+index 0000000..0bb0b06
+--- /dev/null
++++ b/params/mutations/rewards_nodeloc_test.go
+@@ -0,0 +1,69 @@
++package mutations
++
++import (
++	"math/big"
++	"testing"
++
++	"github.com/ethereum/go-ethereum/core/types"
++	"github.com/ethereum/go-ethereum/params/types/coregeth"
++	"github.com/ethereum/go-ethereum/params/types/ctypes"
++	"github.com/holiman/uint256"
++)
++
++// NodeLoc chain: reward drops from 2 NLOC to 0.02 NLOC at activation block.
++func TestNodeLocRewardReduction(t *testing.T) {
++	config := &coregeth.CoreGethChainConfig{
++		ChainID: big.NewInt(20261212),
++		Ethash:  &ctypes.EthashConfig{},
++		BlockRewardSchedule: ctypes.Uint64Uint256MapEncodesHex{
++			0: uint256.NewInt(2e18),
++		},
++	}
++	activation := ctypes.NodeLocRewardActivationBlock
++
++	cases := []struct {
++		height uint64
++		want   *uint256.Int
++	}{
++		{activation - 1, uint256.NewInt(2e18)},  // before: 2 NLOC
++		{activation, uint256.NewInt(2e16)},      // at activation: 0.02 NLOC
++		{activation + 1000, uint256.NewInt(2e16)},
++	}
++	for _, tc := range cases {
++		header := &types.Header{Number: new(big.Int).SetUint64(tc.height)}
++		reward, uncleRewards := GetRewards(config, header, nil)
++		if reward.Cmp(tc.want) != 0 {
++			t.Errorf("height %d: reward = %s, want %s", tc.height, reward, tc.want)
++		}
++		if len(uncleRewards) != 0 {
++			t.Errorf("height %d: unexpected uncle rewards", tc.height)
++		}
++	}
++
++	// Uncle reward scales proportionally after activation:
++	// uncle at height-1 earns (8-1)/8 of the static reward.
++	header := &types.Header{Number: new(big.Int).SetUint64(activation + 10)}
++	uncle := &types.Header{Number: new(big.Int).SetUint64(activation + 9)}
++	_, uncleRewards := GetRewards(config, header, []*types.Header{uncle})
++	wantUncle := new(uint256.Int).Div(
++		new(uint256.Int).Mul(uint256.NewInt(2e16), uint256.NewInt(7)),
++		uint256.NewInt(8),
++	)
++	if uncleRewards[0].Cmp(wantUncle) != 0 {
++		t.Errorf("uncle reward = %s, want %s", uncleRewards[0], wantUncle)
++	}
++
++	// Other chains are unaffected.
++	other := &coregeth.CoreGethChainConfig{
++		ChainID: big.NewInt(61),
++		Ethash:  &ctypes.EthashConfig{},
++		BlockRewardSchedule: ctypes.Uint64Uint256MapEncodesHex{
++			0: uint256.NewInt(2e18),
++		},
++	}
++	header = &types.Header{Number: new(big.Int).SetUint64(activation + 10)}
++	reward, _ := GetRewards(other, header, nil)
++	if reward.Cmp(uint256.NewInt(2e18)) != 0 {
++		t.Errorf("other chain reward = %s, want 2e18", reward)
++	}
++}
