@@ -238,6 +238,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   var diagEl = document.getElementById('diag');
   var result = document.getElementById('result');
   var seenProviders = [];
+  var autoCheckTried = false;
   var walletCount = 0;
 
   function show(text, cls) {
@@ -339,6 +340,21 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     btn.appendChild(document.createTextNode('一键添加到 ' + name));
     btn.addEventListener('click', function () { addChain(provider, name, btn); });
     walletsEl.appendChild(btn);
+    maybeAutoCheck(provider, name);
+  }
+
+  // 自动检查：已授权且已在 NodeLoc 链就直接提示已就绪；不主动弹窗添加。
+  function maybeAutoCheck(provider, name) {
+    if (autoCheckTried) return;
+    autoCheckTried = true;
+    requestVia(provider, 'eth_accounts', []).then(function (accounts) {
+      if (!accounts || !accounts.length) return;
+      return requestVia(provider, 'eth_chainId', []).then(function (hex) {
+        if (parseInt(hex, 16) === 20261212) {
+          show(name + ' 已连接且当前就是 NodeLoc 网络，无需重复添加。', 'ok');
+        }
+      });
+    }).catch(function () { /* 静默检查失败忽略 */ });
   }
 
   // EIP-6963 多钱包发现

@@ -460,6 +460,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   var diagEl = document.getElementById('diag');
   var toastEl = document.getElementById('toast');
   var seenProviders = [];
+  var autoConnectTried = false;
   var walletCount = 0;
   var provider = null;
   var account = null;
@@ -555,6 +556,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     btn.appendChild(document.createTextNode('连接 ' + name));
     btn.addEventListener('click', function () { connect(p, name, btn); });
     walletsEl.appendChild(btn);
+    maybeAutoConnect(p, name, btn);
   }
 
   window.addEventListener('eip6963:announceProvider', function (event) {
@@ -669,14 +671,15 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   var subscribed = new WeakSet();
   var connecting = false;
   function connect(p, name, btn) {
-    if (connecting) return;
+    if (connecting) return Promise.resolve(false);
     connecting = true;
     btn.disabled = true;
     toast('正在连接 ' + esc(name) + '，请在钱包弹窗里确认…');
-    requestVia(p, 'eth_requestAccounts', []).then(function (accounts) {
+    return requestVia(p, 'eth_requestAccounts', []).then(function (accounts) {
       if (!accounts || !accounts.length) throw new Error('钱包没有返回账户');
       provider = p;
       account = accounts[0].toLowerCase();
+      try { localStorage.setItem('nloc-wallet-connected', name); } catch (e) {}
       walletsEl.classList.add('hidden');
       toast('已连接 ' + esc(name) + '：' + esc(shortAddr(account)), 'ok');
       if (typeof p.on === 'function' && !subscribed.has(p)) {
@@ -691,6 +694,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
           document.getElementById('adminCopyBtn').classList.add('hidden');
           if (!account) {
             provider = null;
+            try { localStorage.removeItem('nloc-wallet-connected'); } catch (e) {}
             walletsEl.classList.remove('hidden');
             toast('钱包已断开，可以重新连接。', 'warn');
           }
@@ -705,7 +709,44 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     }).catch(function (err) {
       if (err && err.code === 4001) toast('你取消了连接。再点一次并在钱包里确认。', 'warn');
       else toast('连接失败：' + esc((err && err.message) || err), 'err');
-    }).then(function () { connecting = false; btn.disabled = false; });
+    }).then(function () { connecting = false; btn.disabled = false; return !!account; });
+  }
+
+  // 切到 NodeLoc 链（未添加则先添加），供自动连接与切换按钮共用
+  function ensureNodeLocChain() {
+    return walletRequest('eth_chainId', []).then(function (hex) {
+      if (parseInt(hex, 16) === CHAIN_ID) return true;
+      return walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }])
+        .catch(function (err) {
+          if (err && (err.code === 4902 || /not added|unrecognized/i.test(err.message || ''))) {
+            return walletRequest('wallet_addEthereumChain', [CHAIN_PARAMS]).then(function () {
+              return walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }]);
+            });
+          }
+          throw err;
+        }).then(function () { return refreshAccount(); });
+    });
+  }
+
+  // 自动连接：已授权账号静默连上并切链；之前连过（localStorage 标记）则自动发起授权；
+  // 从未连过的访客不弹窗，等手动点按钮。
+  function maybeAutoConnect(p, name, btn) {
+    if (autoConnectTried || provider || connecting) return;
+    autoConnectTried = true;
+    var remembered = null;
+    try { remembered = localStorage.getItem('nloc-wallet-connected'); } catch (e) {}
+    requestVia(p, 'eth_accounts', []).then(function (accounts) {
+      if (accounts && accounts.length) {
+        return connect(p, name, btn).then(function (ok) {
+          if (ok) return ensureNodeLocChain().catch(function () { /* 切链失败留手动按钮 */ });
+        });
+      }
+      if (remembered) {
+        return connect(p, name, btn).then(function (ok) {
+          if (ok) return ensureNodeLocChain().catch(function () {});
+        });
+      }
+    }).catch(function () { /* 静默检查失败就等手动连接 */ });
   }
 
   document.getElementById('switchBtn').addEventListener('click', function () {
