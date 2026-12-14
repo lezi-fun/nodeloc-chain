@@ -34,22 +34,16 @@ code,.mono{font-family:var(--code);overflow-wrap:anywhere}
 .skip:focus{transform:none;color:var(--ink)}
 .topbar{border-bottom:1px solid var(--line);background:var(--ink)}
 .head{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.brand{display:inline-flex;align-items:center;gap:.7rem;white-space:nowrap;color:var(--text);text-decoration:none;font-size:1.18rem;font-weight:800;letter-spacing:-.035em}
-.brand img{width:31px;height:31px}
+.brand{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap;color:var(--text);text-decoration:none;font-size:1.32rem;font-weight:800;letter-spacing:-.035em}
+.brand img{width:35px;height:35px}
 .nav{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
 .nav a{color:var(--muted);text-decoration:none;font-size:.89rem;white-space:nowrap;padding:.5rem .66rem;border-radius:7px}
 .nav a:hover,.nav a[aria-current]{color:var(--text);background:var(--raised)}
 .nav a[aria-current]{color:var(--accent)}
-.nav .external::after{content:" ↗"}
 .main{padding-block:36px 64px}
 .eyebrow{display:flex;align-items:center;gap:.65rem;margin-bottom:.9rem;color:var(--accent);font:.73rem/1.4 var(--code);letter-spacing:.12em;text-transform:uppercase}
 .eyebrow::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #6de2c367;flex:none}
 .lead{max-width:42rem;font-size:clamp(.99rem,1.8vw,1.13rem);margin-top:1.05rem}
-.hero{position:relative;isolation:isolate;min-height:380px;display:grid;align-items:center;overflow:hidden;
-  padding:clamp(23px,5vw,60px);border:1px solid var(--line);border-radius:22px;background:linear-gradient(123deg,#111e25 0%,#111b22 47%,#102621 100%)}
-.hero-copy{position:relative;z-index:1;width:58%}
-.hero .lead{max-width:32rem}
-.hero-art{position:absolute;z-index:0;inset:0 0 0 auto;width:50%;height:100%;color:var(--accent)}
 .actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.55rem}
 button,a.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
   min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--raised);color:var(--text);
@@ -60,27 +54,11 @@ button.primary:hover,a.btn.primary:hover{background:var(--accent-hover);border-c
 button:active,a.btn:active{transform:translateY(1px)}
 button:disabled{opacity:.55;cursor:wait}
 button img{width:24px;height:24px;border-radius:5px;flex:none}
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.metrics div{min-width:0;padding:18px clamp(12px,3vw,26px)}
-.metrics div+div{border-left:1px solid var(--line)}
-.metrics dt{font-size:.8rem;color:var(--muted)}
-.metrics dd{margin-top:.17rem;color:var(--text);font:650 clamp(.94rem,2.15vw,1.2rem)/1.4 var(--code);overflow-wrap:anywhere}
-.section{margin-top:clamp(32px,5vw,60px)}
-.section-heading{margin-bottom:14px}
-.section-heading p{margin-top:.34rem;font-size:.94rem}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(17px,3.15vw,30px)}
 .card>h2+p,.card>h3+p{margin-top:.45rem}
 .card-label{color:var(--accent);font:.73rem/1.5 var(--code);letter-spacing:.09em;text-transform:uppercase;margin-bottom:.5rem}
 .card .card-actions{margin-top:.8rem}
-.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin-top:.9rem}
-.prices div{padding:.52rem .6rem;border:1px solid var(--line);border-radius:8px;min-width:0}
-.prices dt{font-size:.75rem;color:var(--muted)}
-.prices dd{font:650 .86rem/1.45 var(--code);margin-top:.2rem;overflow-wrap:anywhere}
-.gateway-list{display:grid;margin-top:.65rem}
-.gateway-list div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr);gap:.7rem;align-items:baseline;padding:.52rem 0;color:var(--accent);font-size:.83rem}
-.gateway-list div+div{border-top:1px solid var(--line)}
-.gateway-list code:first-child{color:var(--text)}
 .notice{margin-top:1rem;padding:.75rem .85rem;border-left:2px solid var(--amber);background:#2b271c;border-radius:0 6px 6px 0;color:#f3d9a7;font-size:.89rem}
 .page-intro{margin-bottom:24px;padding:clamp(21px,4vw,39px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,#14252b,#111b22 70%)}
 .page-intro h1{font-size:clamp(1.9rem,4vw,3.1rem)}
@@ -92,8 +70,8 @@ button img{width:24px;height:24px;border-radius:5px;flex:none}
 .wallet-links p{line-height:1.55;font-size:.88rem}
 .wallet-links a.btn,.wallet-links button,.wallet-actions button{width:100%;justify-content:flex-start}
 .wallet-links button,.wallet-links a.btn{font-size:.89rem}
-#toast,#result,.status{font-size:.92rem;overflow-wrap:anywhere;margin-top:.65rem}
-#toast:empty,#result:empty,#queryResult:empty{margin:0}
+#toast,.status{font-size:.92rem;overflow-wrap:anywhere;margin-top:.65rem}
+#toast:empty,#queryResult:empty{margin:0}
 .diag{border-top:1px solid var(--line);padding-top:.65rem;margin-top:.85rem;color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
 input,textarea{display:block;min-width:0;width:100%;background:var(--ink);color:var(--text);border:1px solid #476067;border-radius:8px;
   padding:.67rem .75rem;font:1rem/1.4 var(--font);margin-top:.52rem}
@@ -119,13 +97,6 @@ label{display:block;font-size:.89rem;font-weight:650}
 .tag.mine{color:var(--blue)}
 .err{color:var(--red)}
 .hidden{display:none!important}
-.param-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.75rem;font-size:.87rem}
-.param-table tr+tr{border-top:1px solid var(--line)}
-.param-table th,.param-table td{padding:.55rem .18rem;text-align:left;vertical-align:middle}
-.param-table th{color:var(--muted);font-weight:550;width:4.9rem}
-.param-table .val{padding-inline:.37rem;overflow-wrap:anywhere;font-family:var(--code)}
-.param-table .act{width:3.8rem;text-align:right}
-button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
 .foot{border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;padding:17px 0 24px}
 .foot-inner{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
 .foot-links{display:flex;flex-wrap:wrap;gap:.9rem}
@@ -133,24 +104,74 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   .shell{width:calc(100% - 28px)}
   .main{padding-block:21px 46px}
   .head{min-height:64px}
-  .hero-copy{width:100%}
-  .hero{min-height:350px}
-  .hero-art{width:67%;opacity:.34}
   .tool-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:530px){
-  .head{align-items:flex-start;flex-direction:column;gap:.32rem;padding-block:10px}
+  .head{align-items:flex-start;flex-direction:column;gap:7px;padding-block:10px}
   .nav{margin-left:-.45rem;gap:.1rem}
-  .nav a{padding:.4rem .48rem;font-size:.82rem}
-  .brand img{width:27px;height:27px}
+  .nav a{padding:7px 6px;font-size:.82rem}
   .grid{grid-template-columns:minmax(0,1fr)}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .metrics div:nth-child(3){border-left:0}
-  .metrics div:nth-child(n+3){border-top:1px solid var(--line)}
-  .hero{min-height:325px}
-  .hero-art{width:90%}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Interaction feedback. Content remains visible without JavaScript. */
+html{scroll-padding-top:16px}
+body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent),var(--ink)}
+.nav a{font-weight:550}
+.nav a[aria-current]{background:#15312c}
+.card{background:linear-gradient(120deg,#13212a,var(--panel) 55%)}
+.page-intro{position:relative;isolation:isolate;overflow:hidden}
+.page-intro::after{position:absolute;content:"";inset:0;z-index:-1;
+  background:radial-gradient(#72eed04a 1.2px,transparent 1.3px) 0 0/17px 17px;
+  mask-image:linear-gradient(90deg,transparent 48%,#000 100%);pointer-events:none}
+.page-intro .lead{max-width:38em}
+.nav a,.btn,button,.brand img,.card{transition:transform .2s ease,background-color .2s,border-color .2s,box-shadow .2s}
+.btn svg,.nav svg,.row svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav .external{display:inline-flex;align-items:center;gap:5px}
+.nav .external svg{width:14px;height:14px}
+.wallet-links a.btn::after{content:"↗";margin-left:auto;color:var(--accent)}
+.wallet-links .btn,.wallet-actions button{overflow-wrap:anywhere}
+.diag summary{cursor:pointer;font-size:.84rem}
+.diag p{margin-top:.6rem}
+#toast:not(:empty){padding:12px;border:1px solid #385851;border-radius:11px;background:#0b171b}
+#toast:not(:empty){position:fixed;z-index:6;bottom:18px;left:50%;transform:translateX(-50%);
+  width:min(520px,calc(100% - 28px));padding:15px 48px 15px 16px;box-shadow:0 10px 36px #0007;max-height:36vh;overflow:auto}
+#toast .dismiss{position:absolute;right:8px;top:8px;min-height:34px;width:34px;padding:0;font-size:20px}
+.result-card button{max-width:100%;overflow-wrap:anywhere}
+.result-card .tag{background:#182a2d;padding:.2rem .5rem}
+.row input{flex:1}
+#queryResult[aria-busy=true]::before{content:"";display:block;height:2px;margin:18px 0 0;background:linear-gradient(90deg,#1b3432,var(--accent),#1b3432);background-size:200% 100%}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @keyframes progress{to{background-position:-200% 0}}
+  @keyframes notify{from{opacity:0;bottom:5px}to{opacity:1;bottom:18px}}
+  .page-intro,.tool-grid,.result-card,.wallet-actions button,#deeplinks:not(.hidden),#accountBox:not(.hidden){animation:enter .42s ease-out backwards}
+  .tool-grid,.result-card:nth-child(2){animation-delay:.08s}
+  #toast:not(:empty){animation:notify .2s ease-out}
+  #queryResult[aria-busy=true]::before{animation:progress 1s linear infinite}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .brand:hover img{transform:rotate(90deg)}
+  button:hover:not(:active,:disabled),.btn:hover:not(:active){transform:translateY(-2px);box-shadow:0 6px 18px #0003}
+  .nav a:hover{transform:translateY(-1px)}
+  .card:hover{border-color:#36554f}
+  .primary:hover{box-shadow:0 6px 24px #69e4bd20}
+}
+@media(max-width:530px){
+  .nav{width:calc(100% + 12px);justify-content:space-between}
+  .page-intro{padding:20px}
+  .result-card .row{flex-wrap:wrap}
+  .result-card .row input{min-width:min(100%,155px)}
+  .result-card .row button{flex:auto}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.column{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.rules strong,.rules code{color:var(--accent)}
+.rules p+p{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+@media(max-width:760px){
+  .column{display:contents}
+  .rules{order:1}
+  .column section[aria-labelledby="contracts-heading"]{order:2}
+}
 </style>
 </head>
 <body>
@@ -162,7 +183,7 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       <a href="/">首页</a>
       <a href="/names" aria-current="page">域名</a>
       <a href="/add">添加网络</a>
-      <a href="https://explorer.nloc.cc" class="external">区块浏览器</a>
+      <a href="https://explorer.nloc.cc" class="external">区块浏览器<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </nav>
   </div>
 </header>
@@ -174,41 +195,56 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   </section>
 
   <div class="tool-grid">
-    <section class="card" aria-labelledby="search-heading">
-      <div class="card-label">01 / 查询</div>
-      <h2 id="search-heading">查询域名</h2>
-      <label class="search-label" for="labelInput">域名或用户名</label>
-      <div class="row">
-        <input id="labelInput" placeholder="例如 alice 或 alice.loc" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="search-help">
-        <button id="queryBtn" class="primary" type="button">查询</button>
-      </div>
-      <p class="small field-help" id="search-help">3–32 位小写字母、数字或连字符；连字符不能在首尾。可带 .nodeloc 或 .loc 后缀。</p>
-      <div id="queryResult" aria-live="polite"></div>
-      <noscript><p class="notice">查询域名需要 JavaScript。</p></noscript>
-    </section>
+    <div class="column">
+      <section class="card" aria-labelledby="search-heading">
+        <div class="card-label">01 / 查询</div>
+        <h2 id="search-heading">查询域名</h2>
+        <label class="search-label" for="labelInput">域名或用户名</label>
+        <div class="row">
+          <input id="labelInput" placeholder="例如 alice 或 alice.loc" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="search-help">
+          <button id="queryBtn" class="primary" type="button">查询</button>
+        </div>
+        <p class="small field-help" id="search-help">3–32 位小写字母、数字或连字符；连字符不能在首尾。可带 .nodeloc 或 .loc 后缀。</p>
+        <div id="queryResult" aria-live="polite"></div>
+        <noscript><p class="notice">查询域名需要 JavaScript。</p></noscript>
+      </section>
 
-    <section class="card" id="wallet-panel" aria-labelledby="wallet-heading">
-      <div class="card-label">02 / 钱包</div>
-      <h2 id="wallet-heading">连接钱包</h2>
-      <p>只有修改链上记录时才需要钱包。</p>
-      <div id="wallets" class="wallet-actions"><p id="detecting" role="status">正在检测钱包…</p></div>
-      <div id="accountBox" class="hidden">
-        <div class="status" id="accountInfo" role="status"></div>
-        <button id="switchBtn" class="primary hidden" type="button">切换 / 添加 NodeLoc 网络</button>
-      </div>
-      <div id="deeplinks" class="hidden wallet-links">
-        <p>没有检测到钱包。手机用户可在钱包 App 的内置浏览器中打开本页。</p>
-        <a class="btn" id="dl-metamask" href="#">在 MetaMask 中打开</a>
-        <a class="btn" id="dl-okx" href="#">在 OKX Wallet 中打开</a>
-        <a class="btn" id="dl-trust" href="#">在 Trust Wallet 中打开</a>
-        <a class="btn" id="dl-coinbase" href="#">在 Coinbase Wallet 中打开</a>
-        <a class="btn" id="dl-bitget" href="#">在 Bitget Wallet 中打开</a>
-        <button id="copyLink" type="button">复制本页链接</button>
-        <p>其他钱包可复制链接，再到钱包的 DApp 浏览器粘贴打开。TokenPocket 请先切换到以太坊 / EVM 钱包。</p>
-      </div>
-      <div id="toast" role="status" aria-live="polite"></div>
-      <div id="diag" class="diag hidden"></div>
-    </section>
+      <section class="card rules" aria-labelledby="spaces-heading">
+        <h2 id="spaces-heading">两类域名</h2>
+        <p class="small"><strong>.nodeloc</strong> 对应论坛用户名，凭证认领后永久有效。主页网关是 <code>名字_nl.nloc.cc</code>。</p>
+        <p class="small"><strong>.loc</strong> 支持注册、转让和续费，每期 365 天。3 位、4 位和至少 5 位的注册费分别为 1,000、500 和 100 NLOC。主页网关是 <code>名字.nloc.cc</code>。</p>
+      </section>
+    </div>
+    <div class="column">
+      <section class="card" id="wallet-panel" aria-labelledby="wallet-heading">
+        <div class="card-label">02 / 钱包</div>
+        <h2 id="wallet-heading">连接钱包</h2>
+        <p>只有修改链上记录时才需要钱包。</p>
+        <div id="wallets" class="wallet-actions"><p id="detecting" role="status">正在检测钱包…</p></div>
+        <div id="accountBox" class="hidden">
+          <div class="status" id="accountInfo" role="status"></div>
+          <button id="switchBtn" class="primary hidden" type="button">切换 / 添加 NodeLoc 网络</button>
+        </div>
+        <div id="deeplinks" class="hidden wallet-links">
+          <p>没有检测到钱包。手机用户可在钱包 App 的内置浏览器中打开本页。</p>
+          <a class="btn" id="dl-metamask" href="#">在 MetaMask 中打开</a>
+          <a class="btn" id="dl-okx" href="#">在 OKX Wallet 中打开</a>
+          <a class="btn" id="dl-trust" href="#">在 Trust Wallet 中打开</a>
+          <a class="btn" id="dl-coinbase" href="#">在 Coinbase Wallet 中打开</a>
+          <a class="btn" id="dl-bitget" href="#">在 Bitget Wallet 中打开</a>
+          <button id="copyLink" type="button">复制本页链接</button>
+          <p>其他钱包可复制链接，再到钱包的 DApp 浏览器粘贴打开。TokenPocket 请先切换到以太坊 / EVM 钱包。</p>
+        </div>
+        <div id="toast" role="status" aria-live="polite"></div>
+        <details id="diag" class="diag hidden"><summary>钱包检测详情</summary><p id="diagText"></p></details>
+      </section>
+      <section class="card" aria-labelledby="contracts-heading">
+        <h2 id="contracts-heading">合约地址</h2>
+        <p class="small">注册合约<br><a class="mono" id="contractAddr"></a></p>
+        <p class="small">解析合约<br><a class="mono" id="resolverAddr"></a></p>
+        <p class="small"><a href="/add">添加 NodeLoc 网络 →</a></p>
+      </section>
+    </div>
   </div>
 
   <section class="card admin hidden help-grid" id="adminCard" aria-labelledby="admin-heading">
@@ -229,19 +265,6 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
     <button id="adminCopyBtn" class="hidden" type="button">复制凭证</button>
   </section>
 
-  <div class="grid help-grid">
-    <section class="card" aria-labelledby="spaces-heading">
-      <h2 id="spaces-heading">两类域名</h2>
-      <p class="small"><strong>.nodeloc</strong> 对应论坛用户名，凭证认领后永久有效。主页网关是 <code>名字_nl.nloc.cc</code>。</p>
-      <p class="small"><strong>.loc</strong> 可付费注册、转让和续费，每期 365 天。主页网关是 <code>名字.nloc.cc</code>。</p>
-    </section>
-    <section class="card" aria-labelledby="contracts-heading">
-      <h2 id="contracts-heading">合约地址</h2>
-      <p class="small">注册合约<br><span class="mono" id="contractAddr"></span></p>
-      <p class="small">解析合约<br><span class="mono" id="resolverAddr"></span></p>
-      <p class="small"><a href="/add">添加 NodeLoc 网络 →</a></p>
-    </section>
-  </div>
 </main>
 <footer class="foot">
   <div class="shell foot-inner">
@@ -261,7 +284,7 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   var CHAIN_ID_HEX = '0x135295c';
   var RPC = 'https://rpc.nloc.cc';
   var EXPLORER = 'https://explorer.nloc.cc';
-  var PAGE_URL = location.protocol + '//' + location.host + '/names';
+  var PAGE_URL;
   var CHAIN_PARAMS = {
     chainId: CHAIN_ID_HEX,
     chainName: 'NodeLoc',
@@ -275,6 +298,9 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
 
   document.getElementById('contractAddr').textContent = CONTRACT;
   document.getElementById('resolverAddr').textContent = RESOLVER || '部署中';
+
+  document.getElementById('contractAddr').href = EXPLORER + '/address/' + CONTRACT;
+  if (RESOLVER) document.getElementById('resolverAddr').href = EXPLORER + '/address/' + RESOLVER;
 
   // ---------- keccak256（纯 JS，Keccak-f1600，BigInt 车道） ----------
   var RC = ['0x1','0x8082','0x800000000000808a','0x8000000080008000','0x808b','0x80000001',
@@ -395,28 +421,37 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
     wei = BigInt(wei);
     var whole = wei / (10n ** 18n);
     var frac = (wei % (10n ** 18n)).toString().padStart(18, '0').replace(/0+$/, '');
-    return whole.toString() + (frac ? '.' + frac.slice(0, 6) : '');
+    return whole.toString() + (frac ? '.' + frac : '');
   }
 
   // ---------- RPC 读（公开 RPC，不依赖钱包） ----------
   var rpcId = 0;
   function rpc(method, params) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller && setTimeout(function () { controller.abort(); }, 12000);
     return fetch(RPC, {
+      signal: controller ? controller.signal : undefined,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method: method, params: params })
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+      if (!('result' in j)) throw new Error('节点暂未返回结果，请重试。');
       return j.result;
-    });
+    }).finally(function () { clearTimeout(timer); });
   }
   function ethCall(sig, types, values) {
-    return rpc('eth_call', [{ to: CONTRACT, data: callData(sig, types, values) }, 'latest']);
+    return rpc('eth_call', [{ to: CONTRACT, data: callData(sig, types, values) }, 'latest'])
+      .then(function (hex) {
+        if (!/^0x[0-9a-f]{64}$/i.test(hex)) throw new Error('注册合约返回异常，请重试。');
+        return hex;
+      });
   }
   function resolverCall(sig, types, values) {
-    if (!RESOLVER) return Promise.resolve('0x');
+    if (!RESOLVER) return Promise.resolve('');
     return rpc('eth_call', [{ to: RESOLVER, data: callData(sig, types, values) }, 'latest'])
-      .catch(function () { return '0x'; });
+      .then(function (hex) { return hex && hex.length >= 130 ? decodeString(hex) : null; })
+      .catch(function () { return null; });
   }
 
   // ---------- 钱包检测（复用 add 页逻辑） ----------
@@ -433,6 +468,15 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   function toast(text, cls) {
     toastEl.innerHTML = text;
     toastEl.className = cls || '';
+    var close = document.createElement('button');
+    close.className = 'dismiss';
+    close.type = 'button';
+    close.setAttribute('aria-label', '关闭提示');
+    close.textContent = '×';
+    close.onclick = function () { toastEl.textContent = ''; };
+    toastEl.appendChild(close);
+    clearTimeout(toast.timer);
+    if (cls === 'ok') toast.timer = setTimeout(function () { toastEl.textContent = ''; }, 6000);
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -441,7 +485,11 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   }
   function copyText(text, btn) {
     function done() {
-      if (btn) { var old = btn.textContent; btn.textContent = '已复制'; setTimeout(function () { btn.textContent = old; }, 1500); }
+      if (!btn) return;
+      if (!btn.dataset.caption) btn.dataset.caption = btn.textContent;
+      btn.textContent = '已复制';
+      clearTimeout(btn.copyTimer);
+      btn.copyTimer = setTimeout(function () { btn.textContent = btn.dataset.caption; }, 1500);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function () { fallback(); });
@@ -450,17 +498,22 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       var ta = document.createElement('textarea');
       ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请长按手动复制。', 'warn'); }
+      try { if (!document.execCommand('copy')) throw new Error(); done(); } catch (e) { toast('复制失败，请长按手动复制。', 'warn'); }
       document.body.removeChild(ta);
     }
   }
 
-  var enc = encodeURIComponent(PAGE_URL);
-  document.getElementById('dl-metamask').href = 'https://metamask.app.link/dapp/' + location.host + '/names';
-  document.getElementById('dl-okx').href = 'okx://wallet/dapp/url?dappUrl=' + enc;
-  document.getElementById('dl-trust').href = 'https://link.trustwallet.com/open_url?coin_id=60&url=' + enc;
-  document.getElementById('dl-coinbase').href = 'https://go.cb-w.com/dapp?cb_url=' + enc;
-  document.getElementById('dl-bitget').href = 'https://bkcode.vip?action=DApp&dappName=NodeLoc&url=' + enc;
+  function updateWalletLinks(label) {
+    PAGE_URL = location.protocol + '//' + location.host + '/names' +
+      (label ? '?name=' + encodeURIComponent(label) : '');
+    var enc = encodeURIComponent(PAGE_URL);
+    document.getElementById('dl-metamask').href = 'https://metamask.app.link/dapp/' + PAGE_URL.split('//')[1];
+    document.getElementById('dl-okx').href = 'okx://wallet/dapp/url?dappUrl=' + enc;
+    document.getElementById('dl-trust').href = 'https://link.trustwallet.com/open_url?coin_id=60&url=' + enc;
+    document.getElementById('dl-coinbase').href = 'https://go.cb-w.com/dapp?cb_url=' + enc;
+    document.getElementById('dl-bitget').href = 'https://bkcode.vip?action=DApp&dappName=NodeLoc&url=' + enc;
+  }
+  updateWalletLinks('');
   document.getElementById('copyLink').addEventListener('click', function () { copyText(PAGE_URL, this); });
 
   function requestVia(p, method, params) {
@@ -554,7 +607,7 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
     var ua = navigator.userAgent || '';
     if (ua.length > 140) ua = ua.slice(0, 140) + '…';
     function yn(v) { return v ? '有' : '无'; }
-    diagEl.textContent =
+    document.getElementById('diagText').textContent =
       '诊断：window.ethereum ' + yn(window.ethereum) +
       ' · window.tokenpocket ' + yn(window.tokenpocket) +
       ' · tokenpocket.ethereum ' + yn(window.tokenpocket && window.tokenpocket.ethereum) +
@@ -581,12 +634,15 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   // ---------- 连接与账户状态 ----------
   function shortAddr(a) { return a ? a.slice(0, 6) + '…' + a.slice(-4) : ''; }
 
+  var accountRevision = 0;
   function refreshAccount() {
+    var version = ++accountRevision;
     if (!provider || !account) return Promise.resolve();
     return Promise.all([
       walletRequest('eth_chainId', []),
       rpc('eth_getBalance', [account, 'latest']).catch(function () { return null; })
     ]).then(function (res) {
+      if (version !== accountRevision) return;
       var chainId = parseInt(res[0], 16);
       var bal = res[1];
       var onChain = chainId === CHAIN_ID;
@@ -597,17 +653,24 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       if (claimSignerAddr && account.toLowerCase() === claimSignerAddr) {
         html += '<br><span class="ok">你是凭证签发方（claimSigner），管理员区已开启。</span>';
       }
+      walletsEl.classList.add('hidden');
       document.getElementById('accountInfo').innerHTML = html;
       document.getElementById('accountBox').classList.remove('hidden');
       document.getElementById('switchBtn').classList.toggle('hidden', onChain);
       document.getElementById('adminCard').classList.toggle('hidden',
         !(claimSignerAddr && account.toLowerCase() === claimSignerAddr));
     }).catch(function (e) {
+      if (version !== accountRevision) return;
+      walletsEl.classList.remove('hidden');
       toast('读取账户状态失败：' + esc(e.message || e), 'err');
     });
   }
 
+  var subscribed = new WeakSet();
+  var connecting = false;
   function connect(p, name, btn) {
+    if (connecting) return;
+    connecting = true;
     btn.disabled = true;
     toast('正在连接 ' + esc(name) + '，请在钱包弹窗里确认…');
     requestVia(p, 'eth_requestAccounts', []).then(function (accounts) {
@@ -615,22 +678,34 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       provider = p;
       account = accounts[0].toLowerCase();
       walletsEl.classList.add('hidden');
-      toast('✅ 已连接 ' + esc(name) + '：' + esc(shortAddr(account)), 'ok');
-      if (typeof p.on === 'function') {
+      toast('已连接 ' + esc(name) + '：' + esc(shortAddr(account)), 'ok');
+      if (typeof p.on === 'function' && !subscribed.has(p)) {
+        subscribed.add(p);
         p.on('accountsChanged', function (accs) {
+          if (p !== provider) return;
           account = accs && accs.length ? accs[0].toLowerCase() : null;
+          document.getElementById('accountBox').classList.add('hidden');
+          document.getElementById('adminCard').classList.add('hidden');
+          document.getElementById('adminOut').value = '';
+          document.getElementById('adminOut').classList.add('hidden');
+          document.getElementById('adminCopyBtn').classList.add('hidden');
+          if (!account) {
+            provider = null;
+            walletsEl.classList.remove('hidden');
+            toast('钱包已断开，可以重新连接。', 'warn');
+          }
           refreshAccount();
           if (currentLabel) query(currentLabel);
         });
-        p.on('chainChanged', function () { refreshAccount(); });
+        p.on('chainChanged', function () { if (provider === p) refreshAccount(); });
       }
       return refreshAccount();
     }).then(function () {
       if (currentLabel) query(currentLabel);
     }).catch(function (err) {
       if (err && err.code === 4001) toast('你取消了连接。再点一次并在钱包里确认。', 'warn');
-      else toast('❌ 连接失败：' + esc((err && err.message) || err), 'err');
-    }).then(function () { btn.disabled = false; });
+      else toast('连接失败：' + esc((err && err.message) || err), 'err');
+    }).then(function () { connecting = false; btn.disabled = false; });
   }
 
   document.getElementById('switchBtn').addEventListener('click', function () {
@@ -645,10 +720,10 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
         }
         throw err;
       })
-      .then(function () { toast('✅ 已切换到 NodeLoc 网络。', 'ok'); return refreshAccount(); })
+      .then(function () { toast('已切换到 NodeLoc 网络。', 'ok'); return refreshAccount(); })
       .catch(function (err) {
         if (err && err.code === 4001) toast('你取消了切换。', 'warn');
-        else toast('❌ 切换失败：' + esc((err && err.message) || err) + '。可以打开 <a href="/add">添加网络页</a> 一键添加。', 'err');
+        else toast('切换失败：' + esc((err && err.message) || err) + '。可以打开 <a href="/add">添加网络页</a> 一键添加。', 'err');
       })
       .then(function () { btn.disabled = false; });
   });
@@ -665,8 +740,8 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   var queryResult = document.getElementById('queryResult');
 
   function normalizeLabel(raw) {
-    var s = (raw || '').trim().toLowerCase();
-    s = s.replace(/\.nodeloc$/, '').replace(/\.loc$/, '');
+    var s = String(raw || '').trim().toLowerCase();
+    s = s.replace(/\.(nodeloc|loc)$/, '');
     return s;
   }
   function validateLabel(label) {
@@ -684,11 +759,19 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   }
   function isMine(addr) { return account && addr && addr.toLowerCase() === account; }
 
+  // Discard stale responses when a second search or account change wins the race.
+  var queryRevision = 0;
   function query(rawLabel) {
+    var revision = ++queryRevision;
+    currentLabel = null;
+    updateWalletLinks('');
+    queryResult.setAttribute('aria-busy', 'false');
     var label = normalizeLabel(rawLabel);
     var err = validateLabel(label);
     if (err) { queryResult.innerHTML = '<div class="status err">' + esc(err) + '</div>'; return; }
     currentLabel = label;
+    updateWalletLinks(label);
+    queryResult.setAttribute('aria-busy', 'true');
     labelInput.value = label;
     queryResult.innerHTML = '<div class="status">查询中…</div>';
     Promise.all([
@@ -699,9 +782,13 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       resolverCall('getRecord(uint8,string)', ['uint8', 'string'], [0, label]),
       resolverCall('getRecord(uint8,string)', ['uint8', 'string'], [1, label])
     ]).then(function (res) {
+      if (revision !== queryRevision) return;
+      queryResult.setAttribute('aria-busy', 'false');
       renderResult(label, decodeAddress(res[0]), decodeAddress(res[1]),
-        decodeUint(res[2]), decodeUint(res[3]), decodeString(res[4]), decodeString(res[5]));
+        decodeUint(res[2]), decodeUint(res[3]), res[4], res[5]);
     }).catch(function (e) {
+      if (revision !== queryRevision) return;
+      queryResult.setAttribute('aria-busy', 'false');
       queryResult.innerHTML = '<div class="status err">查询失败：' + esc(e.message || e) + '</div>';
     });
   }
@@ -711,10 +798,21 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       esc(holder) + '</a></span>' + (isMine(holder) ? '<span class="tag mine">你持有</span>' : '');
   }
 
+  function validHome(url) {
+    if (!/^https?:\/\/[^/]/.test(url) || /[^!-~]|[\\"<>{}|^`]/.test(url)) return false;
+    try {
+      var parsed = new URL(url);
+      return !!parsed.hostname && !parsed.username && !parsed.password;
+    } catch (e) { return false; }
+  }
+
   function recordHtml(label, ns, holder, record) {
+    if (record === null) return '<p class="warn">读取主页链接失败，重新查询后再编辑。</p>';
     var host = label + (ns === 0 ? '_nl.nloc.cc' : '.nloc.cc');
     var html = '';
-    if (record) {
+    if (record && !validHome(record)) {
+      html += '<p class="warn">当前主页地址格式不受网关支持。</p>';
+    } else if (record) {
       html += '<div class="status">主页链接：<a href="' + esc(record) + '" target="_blank" rel="noopener noreferrer">' +
         esc(record) + '</a><br>访问 <span class="mono">' + esc(host) + '</span> 会跳转到该网址。</div>';
     } else if (holder !== ZERO) {
@@ -815,9 +913,12 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       document.getElementById('wallet-panel').scrollIntoView({ block: 'start' });
       return Promise.reject(new Error('no wallet'));
     }
+    var sender = account;
+    var source = provider;
     return walletRequest('eth_chainId', []).then(function (hex) {
+      if (sender !== account || source !== provider) throw new Error('钱包已切换，请核对后重试。');
       if (parseInt(hex, 16) !== CHAIN_ID) {
-        toast('当前不在 NodeLoc 网络，请先点上方按钮切换。', 'warn');
+        toast('当前不在 NodeLoc 网络，请在钱包面板切换网络。', 'warn');
         document.getElementById('switchBtn').classList.remove('hidden');
         document.getElementById('wallet-panel').scrollIntoView({ block: 'start' });
         throw new Error('wrong chain');
@@ -826,6 +927,7 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   }
 
   function sendTx(sig, types, values, valueWei, desc, btn, target) {
+    var txLink;
     if (btn) btn.disabled = true;
     ensureReady().then(function () {
       toast('正在请求钱包确认：' + esc(desc) + '…');
@@ -836,36 +938,38 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
         data: callData(sig, types, values)
       }]);
     }).then(function (hash) {
-      toast('已发送 ' + esc(desc) + '，交易 <a href="' + EXPLORER + '/tx/' + hash +
-        '" target="_blank" rel="noopener" class="mono">' + esc(hash) + '</a><br>等待确认…');
+      txLink = '<a href="' + EXPLORER + '/tx/' + encodeURIComponent(hash) +
+        '" target="_blank" rel="noopener" class="mono">' + esc(hash) + '</a>';
+      toast('已发送 ' + esc(desc) + '，正在等待确认。<br>' + txLink);
       return waitReceipt(hash);
     }).then(function (receipt) {
-      if (receipt && receipt.status === '0x1') {
-        toast('✅ ' + esc(desc) + ' 成功！', 'ok');
+      if (!receipt || !['0x1', '0x0'].includes(receipt.status)) {
+        toast('交易状态待确认。请核对链上结果，避免重复提交。<br>' + txLink, 'warn');
+        return;
+      }
+      if (receipt.status === '0x1') {
+        toast(esc(desc) + ' 成功。<br>' + txLink, 'ok');
       } else {
-        toast('❌ ' + esc(desc) + ' 交易失败（链上回滚），常见原因：名字刚被别人抢走、凭证无效或余额不足。', 'err');
+        toast(esc(desc) + ' 交易已回滚。<br>' + txLink, 'err');
       }
       refreshAccount();
       if (currentLabel) query(currentLabel);
     }).catch(function (err) {
       if (err && (err.message === 'no wallet' || err.message === 'wrong chain')) return;
       if (err && err.code === 4001) toast('你取消了交易。', 'warn');
-      else toast('❌ ' + esc(desc) + ' 失败：' + esc((err && err.message) || err), 'err');
+      else toast('' + esc(desc) + ' 失败：' + esc((err && err.message) || err), 'err');
     }).then(function () { if (btn) btn.disabled = false; });
   }
 
   function waitReceipt(hash) {
-    var tries = 0;
+    var deadline = Date.now() + 120000;
     return new Promise(function (resolve) {
       (function poll() {
-        rpc('eth_getTransactionReceipt', [hash]).then(function (r) {
-          if (r) { resolve(r); return; }
-          if (++tries > 40) { resolve(null); return; }
-          setTimeout(poll, 3000);
-        }).catch(function () {
-          if (++tries > 40) { resolve(null); return; }
-          setTimeout(poll, 3000);
-        });
+        rpc('eth_getTransactionReceipt', [hash]).catch(function () { return null; })
+          .then(function (receipt) {
+            if (receipt || Date.now() >= deadline) resolve(receipt);
+            else setTimeout(poll, 3000);
+          });
       })();
     });
   }
@@ -873,10 +977,10 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   function setRecord(ns, label, inputId, btn) {
     var url = document.getElementById(inputId).value.trim();
     var name = label + (ns === 0 ? '.nodeloc' : '.loc');
-    if (url && !/^https?:\/\/[^\s"'<>\\]+$/.test(url)) {
-      toast('主页链接要以 http:// 或 https:// 开头，且不能含空格或引号。', 'err'); return;
+    if (url && !validHome(url)) {
+      toast('请输入完整的 HTTP 或 HTTPS 地址。域名和路径请先转为 ASCII 编码，且不要包含账号密码。', 'err'); return;
     }
-    if (url.length > 512) { toast('主页链接太长（最多 512 字符）。', 'err'); return; }
+    if (url.length > 512) { toast('主页链接太长，最多 512 字节。', 'err'); return; }
     sendTx('setRecord(uint8,string,string)', ['uint8', 'string', 'string'], [ns, label, url], 0,
       (url ? '设置 ' : '清除 ') + name + ' 主页链接', btn, RESOLVER);
   }
@@ -932,6 +1036,10 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
   function claimWithVoucher(label, btn) {
     var v = parseVoucher(document.getElementById('voucherInput').value);
     if (!v) { toast('凭证格式不对：粘贴管理员给你的完整凭证文本（JSON，或 deadline + 签名）。', 'err'); return; }
+    if (typeof v.signature !== 'string' || !/^0x[0-9a-fA-F]{130}$/.test(v.signature) || !Number.isSafeInteger(Number(v.deadline)) ||
+        (v.claimant && typeof v.claimant !== 'string')) {
+      toast('凭证中的签名、地址或到期时间格式错误。', 'err'); return;
+    }
     if (v.label && normalizeLabel(v.label) !== label) {
       toast('这张凭证是给「' + esc(v.label) + '」的，不是「' + esc(label) + '」。', 'err'); return;
     }
@@ -940,7 +1048,7 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
     }
     if (Number(v.deadline) * 1000 < Date.now()) { toast('凭证已过期，请管理员重新签发。', 'err'); return; }
     sendTx('claimIdentity(string,uint256,bytes)', ['string', 'uint256', 'bytes'],
-      [label, BigInt(v.deadline), v.signature], 0, '认领 ' + label + '.nodeloc', btn);
+      [label, BigInt(Number(v.deadline)), v.signature], 0, '认领 ' + label + '.nodeloc', btn);
   }
 
   function signVoucher(label, claimant, deadline) {
@@ -963,7 +1071,7 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       if (btn) btn.disabled = false;
       if (err && (err.message === 'no wallet' || err.message === 'wrong chain')) return;
       if (err && err.code === 4001) toast('你取消了签名。', 'warn');
-      else toast('❌ 签名失败：' + esc((err && err.message) || err), 'err');
+      else toast('签名失败：' + esc((err && err.message) || err), 'err');
     });
   }
 
@@ -989,13 +1097,13 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
         out.value = JSON.stringify(voucher);
         out.classList.remove('hidden');
         document.getElementById('adminCopyBtn').classList.remove('hidden');
-        toast('✅ 凭证已生成（' + esc(label) + '.nodeloc → ' + esc(shortAddr(claimant)) +
+        toast('凭证已生成（' + esc(label) + '.nodeloc → ' + esc(shortAddr(claimant)) +
           '，' + days + ' 天有效），复制后发给对方。', 'ok');
       });
     }).catch(function (err2) {
       if (err2 && (err2.message === 'no wallet' || err2.message === 'wrong chain')) return;
       if (err2 && err2.code === 4001) toast('你取消了签名。', 'warn');
-      else toast('❌ 签发失败：' + esc((err2 && err2.message) || err2), 'err');
+      else toast('签发失败：' + esc((err2 && err2.message) || err2), 'err');
     }).then(function () { btn.disabled = false; });
   });
   document.getElementById('adminCopyBtn').addEventListener('click', function () {

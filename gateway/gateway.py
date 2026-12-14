@@ -33,7 +33,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse
 
 RPC_URL = os.environ.get("RPC_URL", "http://127.0.0.1:8545")
 REGISTRAR_ADDRESS = os.environ.get(
@@ -305,31 +305,63 @@ def fmt_nloc(wei):
     return f"{whole:,}." + f"{frac:018d}".rstrip("0")
 
 
+PAGE_STYLE = """
+:root{color-scheme:dark;--mint:#6de2c3;--line:#29413f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;color:#eef5f2;
+ font:16px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+ background:radial-gradient(ellipse at 50% 0,#12352f,transparent 65%),#0b1116}
+main{width:min(610px,calc(100% - 32px));padding:35px 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:20px;font-size:14px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;color:#eef5f2;font-weight:750;letter-spacing:-.04em}
+.card{background:linear-gradient(135deg,#162b2e,#111b22 64%);border:1px solid var(--line);
+ border-radius:20px;padding:clamp(20px,5vw,38px);box-shadow:0 24px 70px #0003}
+.label{display:flex;gap:10px;align-items:center;font:600 12px ui-monospace,monospace;color:var(--mint);letter-spacing:.12em}
+.label:before{content:"";background:var(--mint);border-radius:50%;width:8px;height:8px;box-shadow:0 0 12px #6de2c390}
+h1{margin:16px 0 8px;font-size:clamp(27px,6vw,39px);line-height:1.18;letter-spacing:-.035em;overflow-wrap:anywhere}
+.sub{margin:0 0 20px;color:#c3d4d6}
+.row{overflow-wrap:anywhere;padding:10px 0;border-top:1px solid var(--line)}
+.note,.k,footer{color:#9dafb6;font-size:14px}
+.mono{font:14px/1.6 ui-monospace,Consolas,monospace}
+a{color:var(--mint);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+a:focus-visible{outline:2px solid #ffb260;outline-offset:4px}
+.btn{display:inline-flex;align-items:center;gap:16px;margin-top:10px;border-radius:10px;color:#0b2922;
+ padding:11px 20px;font-weight:650;background:var(--mint)}
+.btn:after{content:"→"}
+.btn:hover{text-decoration:none;background:#a6f3dd}
+footer{margin-top:20px;font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+ .card{animation:arrive .38s ease-out}
+ .btn:after{transition:transform .22s ease}
+ .btn:hover:after{transform:translateX(4px)}
+}
+"""
+
+
 def page(title, body):
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1116">
 <title>{esc(title)} · NodeLoc 域名</title>
-<style>
-body{{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
- margin:0;background:#f6f7f9;color:#1c2333}}
-main{{max-width:640px;margin:48px auto;padding:0 20px}}
-.card{{background:#fff;border:1px solid #e3e6ec;border-radius:12px;padding:28px}}
-h1{{font-size:26px;margin:0 0 6px;word-break:break-all}}
-.sub{{color:#667085;margin:0 0 18px}}
-.row{{margin:10px 0;word-break:break-all}}
-.k{{color:#667085}}
-.mono{{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}}
-a{{color:#2563eb;text-decoration:none}}a:hover{{text-decoration:underline}}
-.btn{{display:inline-block;margin-top:18px;background:#2563eb;color:#fff;
- padding:10px 18px;border-radius:8px}}
-.btn:hover{{text-decoration:none;background:#1d4ed8}}
-.note{{color:#667085;font-size:14px;margin-top:18px}}
-</style></head><body><main><div class="card">{body}</div></main></body></html>"""
+<style>{PAGE_STYLE}</style></head><body><main>
+<header><a class="brand" href="https://nloc.cc/"><img src="https://nloc.cc/icon.svg" width="34" height="34" alt="">NodeLoc</a>
+<a href="{esc(NAMES_URL)}">域名服务 ↗</a></header>
+<div class="card"><div class="label">NODELOC / 域名网关</div>{body}</div>
+<footer><span>NodeLoc 社区实验链</span><a href="{esc(EXPLORER_URL)}">区块浏览器 ↗</a></footer>
+</main></body></html>"""
 
 
-def names_button(text):
-    return f'<a class="btn" href="{esc(NAMES_URL)}">{esc(text)}</a>'
+def names_button(text, label=None):
+    url = NAMES_URL
+    if label:
+        parts = urlparse(url)
+        args = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "name"]
+        url = parts._replace(query=urlencode(args + [("name", label)])).geturl()
+    return f'<a class="btn" href="{esc(url)}">{esc(text)}</a>'
 
 
 def holder_row(holder):
@@ -362,14 +394,14 @@ def status_page(namespace, label, info):
                 f"{rows}<p class=\"note\">{esc(note)}"
                 f"如果你是域名主人，可以去域名管理页设置主页链接，"
                 f"之后访问本页会自动跳转。</p>"
-                + names_button("去设置主页链接"))
+                + names_button("去设置主页链接", label))
     elif namespace == "nodeloc":
         body = (f"<h1>{esc(domain)}</h1>"
                 f'<p class="sub">这个身份名尚未被认领。</p>'
                 f'<p class="note">.nodeloc 是身份名，按 NodeLoc 论坛用户名'
                 f"一对一分配、本人免费认领，不能抢注他人的用户名。"
                 f"如果你就是 {esc(label)} 本人，可以去域名管理页认领。</p>"
-                + names_button("去认领身份名"))
+                + names_button("去认领身份名", label))
     else:
         price = fmt_nloc(info["price_wei"]) if info["price_wei"] is not None else "?"
         if expiry and expiry <= now:
@@ -377,7 +409,7 @@ def status_page(namespace, label, info):
             rows = (f'<div class="row"><span class="k">原到期时间：</span>'
                     f'{esc(fmt_time(expiry))}</div>')
         else:
-            head = "这个域名尚未注册，可以抢注。"
+            head = "这个域名尚未注册。"
             rows = ""
         body = (f"<h1>{esc(domain)}</h1>"
                 f'<p class="sub">{esc(head)}</p>{rows}'
@@ -385,7 +417,7 @@ def status_page(namespace, label, info):
                 f'{esc(price)} NLOC / 年</div>'
                 f'<p class="note">.loc 先到先得，注册后可设置主页链接，'
                 f"访问本页会自动跳转到你的主页。</p>"
-                + names_button("去注册域名"))
+                + names_button("去注册域名", label))
     return page(domain, body)
 
 

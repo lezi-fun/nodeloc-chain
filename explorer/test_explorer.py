@@ -102,6 +102,56 @@ class ExplorerHTTP(unittest.TestCase):
             code, headers, _ = self.get("/search?q="+query)
             self.assertEqual((302, target), (code, headers.get("Location")))
 
+    def test_live_dashboard_is_linked_and_uses_measured_intervals(self):
+        with patch.object(self.app, "_overview_cache", None):
+            code, headers, data = self.get("/api/overview")
+            self.assertEqual(code, 200)
+            self.assertEqual(headers.get("Cache-Control"), "no-store")
+            dashboard = json.loads(data)
+            self.assertEqual(dashboard["chart"].count('class="bar"'), 26)
+            self.assertIn("15.0 秒", dashboard["chart"])
+            self.assertIn('href="/block/6526"', dashboard["chart"])
+            self.assertIn(f'href="/tx/{TRANSACTION}"', dashboard["activity"])
+            self.assertEqual(10, dashboard["activity"].count('class="glyph"'))
+            self.assertIn("高度一致", dashboard["node-state"])
+            self.assertIn("6,526", dashboard["stats"])
+
+    def test_chart_ignores_index_gaps(self):
+        self.assertIn("等待连续区块", self.app.interval_chart([]))
+        blocks = [{"number": n, "timestamp": t} for n, t in [(8, 90), (7, 82), (5, 58)]]
+        chart = self.app.interval_chart(blocks)
+        self.assertIn("8.0 秒", chart)
+        self.assertEqual(1, chart.count('class="bar"'))
+
+    def test_tip_navigation_and_precise_fees(self):
+        self.assertNotIn("下一块 →", self.get("/block/6526")[2])
+        self.assertIn("下一块 →", self.get("/block/6525")[2])
+        page = self.get("/tx/" + TRANSACTION)[2]
+        self.assertIn("0.000000000000021 NLOC", page)
+        self.assertIn("0.000000001 gwei", page)
+        self.assertEqual("0.000000000000000001", self.app.fmt_nloc(1))
+
+    def test_search_pasted_labels_and_invalid_input(self):
+        self.assertEqual("/block/6526", self.get("/search?q=%236%2C526")[1]["Location"])
+        for path in ("/block/" + "9"*30, "/tx/xyz", "/search?q=1%2C2"):
+            self.assertEqual(self.get(path)[0], 400, path)
+        self.assertEqual(200, self.get("/blocks?page=" + "9"*22)[0])
+
+    def test_pending_lookup_does_not_change_index(self):
+        path = "/tx/0x" + "a" * 64
+        for height, message in ((None, "等待打包"), ("0x2000", "等待本地索引")):
+            with patch.object(self.app, "rpc", return_value={"blockNumber": height}), \
+                    patch.object(self.app, "index_block") as index:
+                code, _, page = self.get(path)
+                self.assertEqual(200, code)
+                self.assertIn(message, page)
+                index.assert_not_called()
+
+    def test_known_address_label(self):
+        code, _, page = self.get("/address/0x32348431b942d93bc05a731881679fd1854b322a")
+        self.assertEqual(200, code)
+        self.assertIn("社区金库", page)
+
     def test_errors_and_status_api(self):
         self.assertEqual(400, self.get("/search?q=wrong")[0])
         self.assertEqual(404, self.get("/no-such-page")[0])
