@@ -3,63 +3,264 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="NodeLoc 社区实验链：NLOC 代币、链上域名、钱包和节点入口。">
+<meta name="theme-color" content="#0b1116">
 <title>NodeLoc 社区链 · nloc.cc</title>
-<meta name="description" content="NodeLoc 社区实验链：代币 NLOC、.nodeloc 身份域名与 .loc 域名，解析网关 nloc.cc">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<!-- Styles are inline so the existing /, /add and /names routes do not need new static assets. -->
 <style>
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         margin: 0; padding: 24px 16px; background: #0f1115; color: #e8eaed; }
-  .card { max-width: 560px; margin: 0 auto; background: #1a1d24; border-radius: 16px;
-          padding: 28px 22px; box-shadow: 0 8px 32px rgba(0,0,0,.4); }
-  h1 { font-size: 24px; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
-  h1 img { width: 38px; height: 38px; }
-  h2 { font-size: 16px; margin: 24px 0 6px; }
-  p { color: #9aa0a6; line-height: 1.7; font-size: 15px; margin: 6px 0; }
-  a { color: #8ab4f8; text-decoration: none; }
-  a.btn { display: flex; align-items: center; justify-content: center; gap: 10px;
-          width: 100%; box-sizing: border-box; padding: 15px; font-size: 16px; font-weight: 600;
-          background: #2c3038; color: #e8eaed; border: 1px solid #3c4048; border-radius: 12px;
-          margin: 10px 0 0; text-decoration: none; }
-  a.btn.primary { background: #f6851b; border-color: #f6851b; color: #fff; }
-  a.btn:active { opacity: .85; }
-  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; color: #e8eaed;
-          background: #2c3038; border-radius: 8px; padding: 10px 12px; margin: 8px 0;
-          font-size: 14px; word-break: break-all; line-height: 1.7; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-  td { padding: 9px 6px; border-top: 1px solid #2c3038; color: #9aa0a6; }
-  td:first-child { color: #e8eaed; white-space: nowrap; width: 110px; }
-  .foot { text-align: center; color: #5f6368; font-size: 13px; margin-top: 22px; line-height: 1.7; }
+:root {
+  color-scheme:dark; --ink:#0b1116; --panel:#111b22; --raised:#142129; --line:#273840;
+  --text:#eef5f2; --muted:#9dafb6; --accent:#6de2c3; --accent-hover:#99efd9;
+  --amber:#f1ce8b; --red:#ffaaa6; --blue:#a6c8ff;
+  --font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --code:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-width:0;background:var(--ink);color:var(--text);font-family:var(--font);line-height:1.6}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent-hover)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(2rem,5vw,4rem);line-height:1.13;letter-spacing:-.045em}
+h2{font-size:clamp(1.15rem,2.2vw,1.65rem);line-height:1.25;letter-spacing:-.018em}
+h3{font-size:1.065rem}
+p{color:var(--muted)}
+p+p{margin-top:.7rem}
+strong{color:var(--text)}
+code,.mono{font-family:var(--code);overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.skip{position:fixed;inset:10px auto auto 10px;z-index:2;padding:.65rem 1rem;background:var(--accent);color:var(--ink);transform:translateY(-180%)}
+.skip:focus{transform:none;color:var(--ink)}
+.topbar{border-bottom:1px solid var(--line);background:var(--ink)}
+.head{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{display:inline-flex;align-items:center;gap:.7rem;white-space:nowrap;color:var(--text);text-decoration:none;font-size:1.18rem;font-weight:800;letter-spacing:-.035em}
+.brand img{width:31px;height:31px}
+.nav{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.nav a{color:var(--muted);text-decoration:none;font-size:.89rem;white-space:nowrap;padding:.5rem .66rem;border-radius:7px}
+.nav a:hover,.nav a[aria-current]{color:var(--text);background:var(--raised)}
+.nav a[aria-current]{color:var(--accent)}
+.nav .external::after{content:" ↗"}
+.main{padding-block:36px 64px}
+.eyebrow{display:flex;align-items:center;gap:.65rem;margin-bottom:.9rem;color:var(--accent);font:.73rem/1.4 var(--code);letter-spacing:.12em;text-transform:uppercase}
+.eyebrow::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #6de2c367;flex:none}
+.lead{max-width:42rem;font-size:clamp(.99rem,1.8vw,1.13rem);margin-top:1.05rem}
+.hero{position:relative;isolation:isolate;min-height:380px;display:grid;align-items:center;overflow:hidden;
+  padding:clamp(23px,5vw,60px);border:1px solid var(--line);border-radius:22px;background:linear-gradient(123deg,#111e25 0%,#111b22 47%,#102621 100%)}
+.hero-copy{position:relative;z-index:1;width:58%}
+.hero .lead{max-width:32rem}
+.hero-art{position:absolute;z-index:0;inset:0 0 0 auto;width:50%;height:100%;color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.55rem}
+button,a.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--raised);color:var(--text);
+  padding:.65rem .9rem;font:650 .94rem/1.3 var(--font);cursor:pointer;text-decoration:none;text-align:center;white-space:normal}
+button:hover,a.btn:hover{border-color:#6a9391;color:var(--text)}
+button.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:#0a2821}
+button.primary:hover,a.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#0a2821}
+button:active,a.btn:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:wait}
+button img{width:24px;height:24px;border-radius:5px;flex:none}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.metrics div{min-width:0;padding:18px clamp(12px,3vw,26px)}
+.metrics div+div{border-left:1px solid var(--line)}
+.metrics dt{font-size:.8rem;color:var(--muted)}
+.metrics dd{margin-top:.17rem;color:var(--text);font:650 clamp(.94rem,2.15vw,1.2rem)/1.4 var(--code);overflow-wrap:anywhere}
+.section{margin-top:clamp(32px,5vw,60px)}
+.section-heading{margin-bottom:14px}
+.section-heading p{margin-top:.34rem;font-size:.94rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(17px,3.15vw,30px)}
+.card>h2+p,.card>h3+p{margin-top:.45rem}
+.card-label{color:var(--accent);font:.73rem/1.5 var(--code);letter-spacing:.09em;text-transform:uppercase;margin-bottom:.5rem}
+.card .card-actions{margin-top:.8rem}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin-top:.9rem}
+.prices div{padding:.52rem .6rem;border:1px solid var(--line);border-radius:8px;min-width:0}
+.prices dt{font-size:.75rem;color:var(--muted)}
+.prices dd{font:650 .86rem/1.45 var(--code);margin-top:.2rem;overflow-wrap:anywhere}
+.gateway-list{display:grid;margin-top:.65rem}
+.gateway-list div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr);gap:.7rem;align-items:baseline;padding:.52rem 0;color:var(--accent);font-size:.83rem}
+.gateway-list div+div{border-top:1px solid var(--line)}
+.gateway-list code:first-child{color:var(--text)}
+.notice{margin-top:1rem;padding:.75rem .85rem;border-left:2px solid var(--amber);background:#2b271c;border-radius:0 6px 6px 0;color:#f3d9a7;font-size:.89rem}
+.page-intro{margin-bottom:24px;padding:clamp(21px,4vw,39px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,#14252b,#111b22 70%)}
+.page-intro h1{font-size:clamp(1.9rem,4vw,3.1rem)}
+.tool-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+.tool-grid>*{min-width:0}
+.card+.card.admin{margin-top:14px}
+.help-grid{margin-top:14px}
+.wallet-actions,.wallet-links{display:grid;gap:7px;margin-top:.8rem}
+.wallet-links p{line-height:1.55;font-size:.88rem}
+.wallet-links a.btn,.wallet-links button,.wallet-actions button{width:100%;justify-content:flex-start}
+.wallet-links button,.wallet-links a.btn{font-size:.89rem}
+#toast,#result,.status{font-size:.92rem;overflow-wrap:anywhere;margin-top:.65rem}
+#toast:empty,#result:empty,#queryResult:empty{margin:0}
+.diag{border-top:1px solid var(--line);padding-top:.65rem;margin-top:.85rem;color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+input,textarea{display:block;min-width:0;width:100%;background:var(--ink);color:var(--text);border:1px solid #476067;border-radius:8px;
+  padding:.67rem .75rem;font:1rem/1.4 var(--font);margin-top:.52rem}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+textarea{min-height:98px;resize:vertical}
+label{display:block;font-size:.89rem;font-weight:650}
+.search-label{margin-top:1rem}
+.row{display:flex;align-items:stretch;gap:.5rem;margin-top:.52rem}
+.row>*{margin:0}
+.row button{flex:none}
+.small{font-size:.87rem;color:var(--muted)}
+.field-help{margin-top:.58rem}
+#accountBox button,#adminCopyBtn,.result-card button:not(.row button){margin-top:.55rem}
+.admin label:not(:first-of-type){margin-top:.7rem}
+.admin .row{align-items:end}
+.admin .admin-days{flex:1;min-width:0}
+.result-card{min-width:0;margin-top:.85rem;padding:.9rem;border:1px solid var(--line);border-radius:9px;background:#0d161c;overflow-wrap:anywhere}
+.result-card h3{overflow-wrap:anywhere}
+.result-card p{margin:.55rem 0 0}
+.tag{display:inline-block;padding:.12rem .45rem;border-radius:100px;margin-left:.45rem;border:1px solid var(--line);font-size:.7rem;white-space:nowrap;vertical-align:2px}
+.tag.free,.ok{color:var(--accent)}
+.tag.taken,.warn{color:var(--amber)}
+.tag.mine{color:var(--blue)}
+.err{color:var(--red)}
+.hidden{display:none!important}
+.param-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.75rem;font-size:.87rem}
+.param-table tr+tr{border-top:1px solid var(--line)}
+.param-table th,.param-table td{padding:.55rem .18rem;text-align:left;vertical-align:middle}
+.param-table th{color:var(--muted);font-weight:550;width:4.9rem}
+.param-table .val{padding-inline:.37rem;overflow-wrap:anywhere;font-family:var(--code)}
+.param-table .act{width:3.8rem;text-align:right}
+button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
+.foot{border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;padding:17px 0 24px}
+.foot-inner{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.foot-links{display:flex;flex-wrap:wrap;gap:.9rem}
+@media(max-width:760px){
+  .shell{width:calc(100% - 28px)}
+  .main{padding-block:21px 46px}
+  .head{min-height:64px}
+  .hero-copy{width:100%}
+  .hero{min-height:350px}
+  .hero-art{width:67%;opacity:.34}
+  .tool-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:530px){
+  .head{align-items:flex-start;flex-direction:column;gap:.32rem;padding-block:10px}
+  .nav{margin-left:-.45rem;gap:.1rem}
+  .nav a{padding:.4rem .48rem;font-size:.82rem}
+  .brand img{width:27px;height:27px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metrics div:nth-child(3){border-left:0}
+  .metrics div:nth-child(n+3){border-top:1px solid var(--line)}
+  .hero{min-height:325px}
+  .hero-art{width:90%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="card">
-  <h1><img src="/icon.svg" alt="NLOC">NodeLoc 社区链</h1>
-  <p>一条由 NodeLoc 论坛社区发起的技术实验链：PoW 挖矿 + EVM，代币 <b>NLOC</b>，链上 Web3 域名。纯社区实验项目，不承诺任何收益。</p>
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="topbar">
+  <div class="shell head">
+    <a class="brand" href="/"><img src="/icon.svg" alt="">NodeLoc</a>
+    <nav class="nav" aria-label="主导航">
+      <a href="/" aria-current="page">首页</a>
+      <a href="/names">域名</a>
+      <a href="/add">添加网络</a>
+      <a href="https://explorer.nloc.cc" class="external">区块浏览器</a>
+    </nav>
+  </div>
+</header>
+<main class="shell main" id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="home-title">
+    <div class="hero-copy">
+      <div class="eyebrow">NODELOC NETWORK / 社区测试网</div>
+      <h1 id="home-title">NodeLoc 社区链</h1>
+      <p class="lead">一条由 NodeLoc 论坛发起的社区实验链。用 NLOC 体验挖矿和链上交易，或注册一个能连到个人主页的 Web3 域名。</p>
+      <div class="actions">
+        <a class="btn primary" href="/names">查找域名 →</a>
+        <a class="btn" href="/add">添加到钱包</a>
+      </div>
+    </div>
+    <svg class="hero-art" aria-hidden="true" viewBox="0 0 500 410" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#80bfb2" stroke-opacity=".14"/></pattern>
+        <radialGradient id="halo"><stop stop-color="#477f6c" stop-opacity=".7"/><stop offset="1" stop-color="#18332e" stop-opacity="0"/></radialGradient>
+        <linearGradient id="face" x2="95%" y2="100%"><stop stop-color="#1d4e42"/><stop offset="1" stop-color="#14342d"/></linearGradient>
+      </defs>
+      <ellipse cx="278" cy="205" rx="230" ry="210" fill="url(#halo)"/>
+      <path d="M35 0H500V410H35Z" fill="url(#grid)"/>
+      <g fill="none" stroke="#6de2c3" stroke-opacity=".26">
+        <path d="M61 270 154 216 215 251 319 191 410 244 472 208M154 216V152l65-38m191 130v64m-195-57v71l-58 33M319 191V96l60-35"/>
+        <ellipse cx="275" cy="305" rx="135" ry="32"/>
+      </g>
+      <g stroke="#79dbbd" stroke-width="1.4" stroke-linejoin="round">
+        <path d="M260 75 365 135 260 195 155 135Z" fill="url(#face)"/>
+        <path d="M155 135 260 195V313l-105-60Z" fill="#18352f"/>
+        <path d="M260 195 365 135V253l-105 60Z" fill="#102622"/>
+        <path d="m177 199 61 35m-61-12 44 25m65-25 58-34m-58 57 58-34m-58 57 36-21" opacity=".6"/>
+        <path d="m229 135 31-18 31 18-31 18Z" fill="#6de2c3" fill-opacity=".91"/>
+        <path d="m260 105 52 30-52 30-52-30Z" fill="none" stroke-opacity=".48"/>
+      </g>
+      <g fill="#a0efcf"><circle cx="61" cy="270" r="3"/><circle cx="410" cy="244" r="4"/><circle cx="410" cy="308" r="2.5"/><circle cx="379" cy="61" r="3"/><circle cx="157" cy="355" r="3"/></g>
+    </svg>
+  </section>
 
-  <a class="btn primary" href="/add">添加 NodeLoc 网络到钱包</a>
-  <a class="btn" href="/names">域名认领 / 抢注 / 管理</a>
-  <a class="btn" href="https://explorer.nloc.cc">区块浏览器</a>
+  <dl class="metrics" aria-label="网络参数">
+    <div><dt>代币</dt><dd>NLOC</dd></div>
+    <div><dt>链 ID</dt><dd>20261212</dd></div>
+    <div><dt>共识机制</dt><dd>Ethash PoW</dd></div>
+    <div><dt>合约环境</dt><dd>EVM</dd></div>
+  </dl>
 
-  <h2>两种域名</h2>
-  <p><b>.nodeloc 身份域名</b>：与 NodeLoc 论坛用户名一一对应，只有本人可免费认领，认领后可转让、永久有效。</p>
-  <p><b>.loc 域名</b>：先到先得，NLOC 付费注册，可转让，365 天一期可续费：</p>
-  <table>
-    <tr><td>3 个字符</td><td>1000 NLOC / 年</td></tr>
-    <tr><td>4 个字符</td><td>500 NLOC / 年</td></tr>
-    <tr><td>5 个字符以上</td><td>100 NLOC / 年</td></tr>
-  </table>
+  <section class="section" aria-labelledby="domain-title">
+    <div class="section-heading">
+      <h2 id="domain-title">链上域名</h2>
+      <p>两个独立的命名空间，用同一个入口查询和管理。</p>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <div class="card-label">01 / 论坛身份</div>
+        <h3><code>.nodeloc</code></h3>
+        <p>与 NodeLoc 论坛用户名一一对应。凭管理员签发的凭证免费认领，认领后可转让，无需续费。</p>
+      </article>
+      <article class="card">
+        <div class="card-label">02 / 自选域名</div>
+        <h3><code>.loc</code></h3>
+        <p>先到先得，以 NLOC 注册。可转让，365 天一期。</p>
+        <dl class="prices" aria-label="注册费用，每 365 天">
+          <div><dt>3 个字符</dt><dd>1,000 NLOC</dd></div>
+          <div><dt>4 个字符</dt><dd>500 NLOC</dd></div>
+          <div><dt>5 个及以上</dt><dd>100 NLOC</dd></div>
+        </dl>
+      </article>
+    </div>
+  </section>
 
-  <h2>域名能打开网页</h2>
-  <p>域名持有者设置主页链接后，通过本网关即可访问（自动跳转到持有者设置的目标）：</p>
-  <div class="mono">alice.loc&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→&nbsp;alice.nloc.cc<br>alice.nodeloc&nbsp;→&nbsp;alice_nl.nloc.cc</div>
-  <p>在<a href="/names">域名管理页</a>查询任意名字，未注册的会给出认领/注册引导。</p>
-
-  <h2>参与</h2>
-  <p>挖矿、运行节点、合约源码都在 GitHub：
-     <a href="https://github.com/lezi-fun/nodeloc-chain">lezi-fun/nodeloc-chain</a>，
-     加入说明见仓库内的 join.md。RPC：<span class="mono" style="padding:2px 8px">https://rpc.nloc.cc</span></p>
-
-  <div class="foot">NodeLoc 社区实验链 · 技术实验，不构成投资建议<br>nloc.cc 解析网关</div>
-</div>
+  <section class="section grid" aria-label="网关与节点">
+    <article class="card">
+      <div class="card-label">03 / 解析网关</div>
+      <h2>用域名打开你的主页</h2>
+      <p>持有者设置主页链接后，访问对应网关地址即可打开。</p>
+      <div class="gateway-list">
+        <div><code>alice.loc</code><span aria-hidden="true">→</span><code>alice.nloc.cc</code></div>
+        <div><code>alice.nodeloc</code><span aria-hidden="true">→</span><code>alice_nl.nloc.cc</code></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="card-label">04 / 节点与链上数据</div>
+      <h2>参与网络</h2>
+      <p>查区块、地址和交易，或按文档运行节点。</p>
+      <div class="actions card-actions">
+        <a class="btn" href="https://explorer.nloc.cc">查看区块浏览器 ↗</a>
+        <a class="btn" href="https://github.com/lezi-fun/nodeloc-chain/blob/main/join.md">节点加入指南 ↗</a>
+      </div>
+    </article>
+  </section>
+</main>
+<footer class="foot">
+  <div class="shell foot-inner">
+    <span>NodeLoc 社区实验链 · 测试阶段，请勿投入真钱</span>
+    <div class="foot-links">
+      <a href="https://github.com/lezi-fun/nodeloc-chain">GitHub 源码</a>
+      <a href="https://explorer.nloc.cc">链上数据</a>
+    </div>
+  </div>
+</footer>
 </body>
 </html>

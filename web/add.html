@@ -3,82 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>添加 NodeLoc 网络到钱包</title>
+<meta name="description" content="选择钱包一键添加 NodeLoc，或复制网络参数手动添加。">
+<meta name="theme-color" content="#0b1116">
+<title>添加网络 · NodeLoc</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<!-- Styles are inline so the existing /, /add and /names routes do not need new static assets. -->
 <style>
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         margin: 0; padding: 24px 16px; background: #0f1115; color: #e8eaed; }
-  .card { max-width: 480px; margin: 0 auto; background: #1a1d24; border-radius: 16px;
-          padding: 28px 22px; box-shadow: 0 8px 32px rgba(0,0,0,.4); }
-  h1 { font-size: 22px; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
-  h1 img { width: 34px; height: 34px; }
-  h2 { font-size: 16px; margin: 22px 0 4px; }
-  p { color: #9aa0a6; line-height: 1.6; font-size: 15px; }
-  button, a.btn { display: flex; align-items: center; justify-content: center; gap: 10px;
-           width: 100%; box-sizing: border-box; padding: 15px; font-size: 16px; font-weight: 600;
-           background: #2c3038; color: #e8eaed; border: 1px solid #3c4048; border-radius: 12px;
-           cursor: pointer; margin: 10px 0 0; text-decoration: none; }
-  button.primary { background: #f6851b; border-color: #f6851b; color: #fff; }
-  button:active, a.btn:active { opacity: .85; }
-  button:disabled { opacity: .5; }
-  button img { width: 24px; height: 24px; border-radius: 6px; }
-  #result { min-height: 24px; font-size: 15px; line-height: 1.6; word-break: break-all; margin-top: 12px; }
-  .ok { color: #34a853; } .err { color: #f28b82; } .warn { color: #fdd663; }
-  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
-  td { padding: 9px 6px; border-top: 1px solid #2c3038; vertical-align: middle; }
-  td:first-child { color: #9aa0a6; white-space: nowrap; width: 84px; }
-  td.val { word-break: break-all; }
-  td.act { width: 58px; text-align: right; }
-  button.copy { width: auto; display: inline-block; padding: 6px 12px; font-size: 13px;
-                font-weight: 500; margin: 0; border-radius: 8px; }
-  .foot { text-align: center; color: #5f6368; font-size: 13px; margin-top: 18px; }
-  .diag { color: #5f6368; font-size: 12px; line-height: 1.6; margin-top: 14px;
-          word-break: break-all; border-top: 1px solid #2c3038; padding-top: 10px; }
-  .hidden { display: none; }
+:root {
+  color-scheme:dark; --ink:#0b1116; --panel:#111b22; --raised:#142129; --line:#273840;
+  --text:#eef5f2; --muted:#9dafb6; --accent:#6de2c3; --accent-hover:#99efd9;
+  --amber:#f1ce8b; --red:#ffaaa6; --blue:#a6c8ff;
+  --font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --code:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-width:0;background:var(--ink);color:var(--text);font-family:var(--font);line-height:1.6}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent-hover)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(2rem,5vw,4rem);line-height:1.13;letter-spacing:-.045em}
+h2{font-size:clamp(1.15rem,2.2vw,1.65rem);line-height:1.25;letter-spacing:-.018em}
+h3{font-size:1.065rem}
+p{color:var(--muted)}
+p+p{margin-top:.7rem}
+strong{color:var(--text)}
+code,.mono{font-family:var(--code);overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.skip{position:fixed;inset:10px auto auto 10px;z-index:2;padding:.65rem 1rem;background:var(--accent);color:var(--ink);transform:translateY(-180%)}
+.skip:focus{transform:none;color:var(--ink)}
+.topbar{border-bottom:1px solid var(--line);background:var(--ink)}
+.head{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{display:inline-flex;align-items:center;gap:.7rem;white-space:nowrap;color:var(--text);text-decoration:none;font-size:1.18rem;font-weight:800;letter-spacing:-.035em}
+.brand img{width:31px;height:31px}
+.nav{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.nav a{color:var(--muted);text-decoration:none;font-size:.89rem;white-space:nowrap;padding:.5rem .66rem;border-radius:7px}
+.nav a:hover,.nav a[aria-current]{color:var(--text);background:var(--raised)}
+.nav a[aria-current]{color:var(--accent)}
+.nav .external::after{content:" ↗"}
+.main{padding-block:36px 64px}
+.eyebrow{display:flex;align-items:center;gap:.65rem;margin-bottom:.9rem;color:var(--accent);font:.73rem/1.4 var(--code);letter-spacing:.12em;text-transform:uppercase}
+.eyebrow::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #6de2c367;flex:none}
+.lead{max-width:42rem;font-size:clamp(.99rem,1.8vw,1.13rem);margin-top:1.05rem}
+.hero{position:relative;isolation:isolate;min-height:380px;display:grid;align-items:center;overflow:hidden;
+  padding:clamp(23px,5vw,60px);border:1px solid var(--line);border-radius:22px;background:linear-gradient(123deg,#111e25 0%,#111b22 47%,#102621 100%)}
+.hero-copy{position:relative;z-index:1;width:58%}
+.hero .lead{max-width:32rem}
+.hero-art{position:absolute;z-index:0;inset:0 0 0 auto;width:50%;height:100%;color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.55rem}
+button,a.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--raised);color:var(--text);
+  padding:.65rem .9rem;font:650 .94rem/1.3 var(--font);cursor:pointer;text-decoration:none;text-align:center;white-space:normal}
+button:hover,a.btn:hover{border-color:#6a9391;color:var(--text)}
+button.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:#0a2821}
+button.primary:hover,a.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#0a2821}
+button:active,a.btn:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:wait}
+button img{width:24px;height:24px;border-radius:5px;flex:none}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.metrics div{min-width:0;padding:18px clamp(12px,3vw,26px)}
+.metrics div+div{border-left:1px solid var(--line)}
+.metrics dt{font-size:.8rem;color:var(--muted)}
+.metrics dd{margin-top:.17rem;color:var(--text);font:650 clamp(.94rem,2.15vw,1.2rem)/1.4 var(--code);overflow-wrap:anywhere}
+.section{margin-top:clamp(32px,5vw,60px)}
+.section-heading{margin-bottom:14px}
+.section-heading p{margin-top:.34rem;font-size:.94rem}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(17px,3.15vw,30px)}
+.card>h2+p,.card>h3+p{margin-top:.45rem}
+.card-label{color:var(--accent);font:.73rem/1.5 var(--code);letter-spacing:.09em;text-transform:uppercase;margin-bottom:.5rem}
+.card .card-actions{margin-top:.8rem}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;margin-top:.9rem}
+.prices div{padding:.52rem .6rem;border:1px solid var(--line);border-radius:8px;min-width:0}
+.prices dt{font-size:.75rem;color:var(--muted)}
+.prices dd{font:650 .86rem/1.45 var(--code);margin-top:.2rem;overflow-wrap:anywhere}
+.gateway-list{display:grid;margin-top:.65rem}
+.gateway-list div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr);gap:.7rem;align-items:baseline;padding:.52rem 0;color:var(--accent);font-size:.83rem}
+.gateway-list div+div{border-top:1px solid var(--line)}
+.gateway-list code:first-child{color:var(--text)}
+.notice{margin-top:1rem;padding:.75rem .85rem;border-left:2px solid var(--amber);background:#2b271c;border-radius:0 6px 6px 0;color:#f3d9a7;font-size:.89rem}
+.page-intro{margin-bottom:24px;padding:clamp(21px,4vw,39px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,#14252b,#111b22 70%)}
+.page-intro h1{font-size:clamp(1.9rem,4vw,3.1rem)}
+.tool-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+.tool-grid>*{min-width:0}
+.card+.card.admin{margin-top:14px}
+.help-grid{margin-top:14px}
+.wallet-actions,.wallet-links{display:grid;gap:7px;margin-top:.8rem}
+.wallet-links p{line-height:1.55;font-size:.88rem}
+.wallet-links a.btn,.wallet-links button,.wallet-actions button{width:100%;justify-content:flex-start}
+.wallet-links button,.wallet-links a.btn{font-size:.89rem}
+#toast,#result,.status{font-size:.92rem;overflow-wrap:anywhere;margin-top:.65rem}
+#toast:empty,#result:empty,#queryResult:empty{margin:0}
+.diag{border-top:1px solid var(--line);padding-top:.65rem;margin-top:.85rem;color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+input,textarea{display:block;min-width:0;width:100%;background:var(--ink);color:var(--text);border:1px solid #476067;border-radius:8px;
+  padding:.67rem .75rem;font:1rem/1.4 var(--font);margin-top:.52rem}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+textarea{min-height:98px;resize:vertical}
+label{display:block;font-size:.89rem;font-weight:650}
+.search-label{margin-top:1rem}
+.row{display:flex;align-items:stretch;gap:.5rem;margin-top:.52rem}
+.row>*{margin:0}
+.row button{flex:none}
+.small{font-size:.87rem;color:var(--muted)}
+.field-help{margin-top:.58rem}
+#accountBox button,#adminCopyBtn,.result-card button:not(.row button){margin-top:.55rem}
+.admin label:not(:first-of-type){margin-top:.7rem}
+.admin .row{align-items:end}
+.admin .admin-days{flex:1;min-width:0}
+.result-card{min-width:0;margin-top:.85rem;padding:.9rem;border:1px solid var(--line);border-radius:9px;background:#0d161c;overflow-wrap:anywhere}
+.result-card h3{overflow-wrap:anywhere}
+.result-card p{margin:.55rem 0 0}
+.tag{display:inline-block;padding:.12rem .45rem;border-radius:100px;margin-left:.45rem;border:1px solid var(--line);font-size:.7rem;white-space:nowrap;vertical-align:2px}
+.tag.free,.ok{color:var(--accent)}
+.tag.taken,.warn{color:var(--amber)}
+.tag.mine{color:var(--blue)}
+.err{color:var(--red)}
+.hidden{display:none!important}
+.param-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.75rem;font-size:.87rem}
+.param-table tr+tr{border-top:1px solid var(--line)}
+.param-table th,.param-table td{padding:.55rem .18rem;text-align:left;vertical-align:middle}
+.param-table th{color:var(--muted);font-weight:550;width:4.9rem}
+.param-table .val{padding-inline:.37rem;overflow-wrap:anywhere;font-family:var(--code)}
+.param-table .act{width:3.8rem;text-align:right}
+button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
+.foot{border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;padding:17px 0 24px}
+.foot-inner{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.foot-links{display:flex;flex-wrap:wrap;gap:.9rem}
+@media(max-width:760px){
+  .shell{width:calc(100% - 28px)}
+  .main{padding-block:21px 46px}
+  .head{min-height:64px}
+  .hero-copy{width:100%}
+  .hero{min-height:350px}
+  .hero-art{width:67%;opacity:.34}
+  .tool-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:530px){
+  .head{align-items:flex-start;flex-direction:column;gap:.32rem;padding-block:10px}
+  .nav{margin-left:-.45rem;gap:.1rem}
+  .nav a{padding:.4rem .48rem;font-size:.82rem}
+  .brand img{width:27px;height:27px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metrics div:nth-child(3){border-left:0}
+  .metrics div:nth-child(n+3){border-top:1px solid var(--line)}
+  .hero{min-height:325px}
+  .hero-art{width:90%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="card">
-  <h1><img src="/icon.svg" alt="NLOC">添加 NodeLoc 网络</h1>
-  <p>NodeLoc 社区链，代币 NLOC（1 NLOC = 1 社区能量）。选择你的钱包，一键添加网络：</p>
-
-  <div id="wallets"><p id="detecting">正在检测钱包…</p></div>
-
-  <div id="deeplinks" class="hidden">
-    <p>没有检测到钱包。如果你是在手机普通浏览器里打开本页，点下面按钮在钱包 App 里打开本页，再点添加：</p>
-    <a class="btn" id="dl-metamask" href="#">在 MetaMask 中打开</a>
-    <a class="btn" id="dl-okx" href="#">在 OKX Wallet 中打开</a>
-    <a class="btn" id="dl-trust" href="#">在 Trust Wallet 中打开</a>
-    <a class="btn" id="dl-coinbase" href="#">在 Coinbase Wallet 中打开</a>
-    <a class="btn" id="dl-bitget" href="#">在 Bitget Wallet 中打开</a>
-    <button id="copyLink">复制本页链接</button>
-    <p>用 TokenPocket、imToken、Rabby 等其他钱包：复制上面的链接，粘贴到钱包的内置浏览器（发现 / DApp 浏览器）打开即可。</p>
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="topbar">
+  <div class="shell head">
+    <a class="brand" href="/"><img src="/icon.svg" alt="">NodeLoc</a>
+    <nav class="nav" aria-label="主导航">
+      <a href="/">首页</a>
+      <a href="/names">域名</a>
+      <a href="/add" aria-current="page">添加网络</a>
+      <a href="https://explorer.nloc.cc" class="external">区块浏览器</a>
+    </nav>
   </div>
+</header>
+<main class="shell main" id="main" tabindex="-1">
+  <section class="page-intro" aria-labelledby="add-title">
+    <div class="eyebrow">NETWORK SETUP / 钱包设置</div>
+    <h1 id="add-title">添加 NodeLoc 网络</h1>
+    <p class="lead">钱包检测成功后可一键添加，也可复制参数手动配置。此页面不发起转账。</p>
+  </section>
 
-  <div id="diag" class="diag hidden"></div>
+  <div class="tool-grid">
+    <section class="card" aria-labelledby="wallet-heading">
+      <div class="card-label">01 / 一键添加</div>
+      <h2 id="wallet-heading">选择钱包</h2>
+      <p>在你信任的 EVM 钱包里检查网络参数，再确认添加。</p>
+      <div id="wallets" class="wallet-actions"><p id="detecting" role="status">正在检测钱包…</p></div>
+      <div id="deeplinks" class="hidden wallet-links">
+        <p>没有检测到钱包。手机用户可在钱包 App 的内置浏览器中打开本页。</p>
+        <a class="btn" id="dl-metamask" href="#">在 MetaMask 中打开</a>
+        <a class="btn" id="dl-okx" href="#">在 OKX Wallet 中打开</a>
+        <a class="btn" id="dl-trust" href="#">在 Trust Wallet 中打开</a>
+        <a class="btn" id="dl-coinbase" href="#">在 Coinbase Wallet 中打开</a>
+        <a class="btn" id="dl-bitget" href="#">在 Bitget Wallet 中打开</a>
+        <button id="copyLink" type="button">复制本页链接</button>
+        <p>其他钱包可复制链接，再到钱包的 DApp 浏览器粘贴打开。</p>
+      </div>
+      <div id="result" role="status" aria-live="polite"></div>
+      <div id="diag" class="diag hidden"></div>
+      <noscript><p class="notice">一键添加需要 JavaScript。你仍可使用本页提供的手动参数。</p></noscript>
+    </section>
 
-  <div id="result"></div>
-
-  <h2>域名</h2>
-  <p>网络加好后，去域名页认领你的 xxx.nodeloc 身份名，或抢注 xxx.loc：</p>
-  <a class="btn" href="/names">打开域名认领 / 抢注页</a>
-
-  <h2>手动添加参数</h2>
-  <table>
-    <tr><td>网络名称</td><td class="val">NodeLoc</td>
-        <td class="act"><button class="copy" data-copy="NodeLoc">复制</button></td></tr>
-    <tr><td>RPC URL</td><td class="val">https://rpc.nloc.cc</td>
-        <td class="act"><button class="copy" data-copy="https://rpc.nloc.cc">复制</button></td></tr>
-    <tr><td>链 ID</td><td class="val">20261212</td>
-        <td class="act"><button class="copy" data-copy="20261212">复制</button></td></tr>
-    <tr><td>货币符号</td><td class="val">NLOC</td>
-        <td class="act"><button class="copy" data-copy="NLOC">复制</button></td></tr>
-    <tr><td>区块浏览器</td><td class="val">https://explorer.nloc.cc</td>
-        <td class="act"><button class="copy" data-copy="https://explorer.nloc.cc">复制</button></td></tr>
-  </table>
-  <p>手动填写时如果钱包提示「链 ID 与网络名称不匹配」，那是它对未登记自定义链的警告；用本页一键添加可以绕开。</p>
-</div>
-<div class="foot">NodeLoc 社区链 · 测试阶段，NLOC 暂无价值，请勿投入真钱</div>
+    <section class="card" aria-labelledby="params-heading">
+      <div class="card-label">02 / 手动配置</div>
+      <h2 id="params-heading">网络参数</h2>
+      <p>在钱包里打开「添加自定义网络」，逐项填写以下信息。</p>
+      <table class="param-table" aria-labelledby="params-heading">
+        <tbody>
+          <tr><th scope="row">网络名称</th><td class="val">NodeLoc</td>
+            <td class="act"><button class="copy" type="button" aria-label="复制网络名称" data-copy="NodeLoc">复制</button></td></tr>
+          <tr><th scope="row">RPC URL</th><td class="val">https://rpc.nloc.cc</td>
+            <td class="act"><button class="copy" type="button" aria-label="复制RPC URL" data-copy="https://rpc.nloc.cc">复制</button></td></tr>
+          <tr><th scope="row">链 ID</th><td class="val">20261212</td>
+            <td class="act"><button class="copy" type="button" aria-label="复制链 ID" data-copy="20261212">复制</button></td></tr>
+          <tr><th scope="row">货币符号</th><td class="val">NLOC</td>
+            <td class="act"><button class="copy" type="button" aria-label="复制货币符号" data-copy="NLOC">复制</button></td></tr>
+          <tr><th scope="row">区块浏览器</th><td class="val">https://explorer.nloc.cc</td>
+            <td class="act"><button class="copy" type="button" aria-label="复制区块浏览器" data-copy="https://explorer.nloc.cc">复制</button></td></tr>
+        </tbody>
+      </table>
+      <p class="notice">NodeLoc 是社区实验链；NLOC 与社区能量的兑换机制尚未落地。</p>
+    </section>
+  </div>
+  <section class="card help-grid" aria-labelledby="next-heading">
+    <h2 id="next-heading">网络添加完成了？</h2>
+    <p>现在可以查询域名、认领你的 .nodeloc 身份名，或注册 .loc。</p>
+    <div class="actions card-actions"><a class="btn" href="/names">前往域名管理 →</a></div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="shell foot-inner">
+    <span>NodeLoc 社区实验链 · 测试阶段，请勿投入真钱</span>
+    <div class="foot-links">
+      <a href="https://github.com/lezi-fun/nodeloc-chain">GitHub 源码</a>
+      <a href="https://explorer.nloc.cc">链上数据</a>
+    </div>
+  </div>
+</footer>
 <script>
 (function () {
   var PAGE_URL = location.protocol + '//' + location.host + '/add';

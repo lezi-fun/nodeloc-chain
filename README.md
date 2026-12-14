@@ -119,3 +119,20 @@ ETHERBASE=0x你的地址 THREADS=2 ./mine.sh
 ## 社区金库
 
 社区金库地址 `0x32348431b942d93Bc05a731881679Fd1854B322a`，种子节点挖矿奖励直接进入金库，用于能量储备、社区激励与开发运维。
+
+### 创世预分配与链上去向
+
+`genesis.json` 的 `alloc` 记录链启动时的分配，不是社区金库的当前地址。
+[原预分配地址](https://explorer.nloc.cc/address/0x7705433742bdf1d1c46c50d0060a29e05eb3ebd6)在创世时获配 **1,000,000 NLOC**，在下列交易完成后查到的余额为 **0 NLOC**。
+接入现有链请保留原始创世文件；修改预分配会改变创世块哈希。
+
+| 区块 | 链上资金流向 | 实际交易金额 | 交易哈希 |
+|---:|---|---:|---|
+| 365 | 预分配地址 → 中转地址 `0x74063c4f…ef69aa` | 1,000,727.99997899 NLOC | [`0xddfbd66a…52afc2`](https://explorer.nloc.cc/tx/0xddfbd66a9e8114123d360561f222b10523249401a5f69d225b7ddf0b2852afc2) |
+| 4,831 | 中转地址 → `0x758841fa…91434e` | 252,163.49999999 NLOC | [`0xb382576d…5610ed`](https://explorer.nloc.cc/tx/0xb382576d4d25d622efe0ea138319001ece27691faa242f6b118bcb8b385610ed) |
+| 5,386 | 中转地址 → 销毁地址 `0x0000…dead` | 500,000 NLOC | [`0xf4177630…9a2caa`](https://explorer.nloc.cc/tx/0xf4177630f8765008ad5c3b0e14c669016d1122f41ea7e5cf62b719062a9a2caa) |
+| 5,390 | `0x758841fa…91434e` → 销毁地址 `0x0000…dead` | 252,163.49997479 NLOC | [`0xe4de3949…4196b1`](https://explorer.nloc.cc/tx/0xe4de394918c8fcacd1786b8ae962d3e0bcd82b580ef4b87bf49bb6dc044196b1) |
+| 5,987 | 中转地址 → 社区金库 `0x32348431…4b322a` | 256,590 NLOC | [`0x4eca1236…eaec82`](https://explorer.nloc.cc/tx/0x4eca123672059655ca94e153b0ac80b2f3dc355be5970fc9115b6028f7eaec82) |
+
+以上金额取自区块浏览器。两笔销毁交易共计 **752,163.49997479 NLOC**。
+预分配地址和中转地址也有挖矿及其他收支，所以这些实际转账金额不是创世 100 万 NLOC 的精确拆分。
