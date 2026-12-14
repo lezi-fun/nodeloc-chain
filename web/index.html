@@ -50,6 +50,18 @@ code,.mono{font-family:var(--code);overflow-wrap:anywhere}
 .hero-copy{position:relative;z-index:1;width:58%}
 .hero .lead{max-width:32rem}
 .hero-art{position:absolute;z-index:0;inset:0 0 0 auto;width:50%;height:100%;color:var(--accent)}
+@media (prefers-reduced-motion: no-preference){
+  .hero-cube{animation:hero-hover 6.4s ease-in-out infinite}
+  .hero-ground{animation:hero-shadow 6.4s ease-in-out infinite}
+}
+@keyframes hero-hover{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-14px)}
+}
+@keyframes hero-shadow{
+  0%,100%{opacity:1}
+  50%{opacity:.55}
+}
 .actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.55rem}
 button,a.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
   min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--raised);color:var(--text);
@@ -187,9 +199,9 @@ button.copy{min-height:40px;padding:.36rem .52rem;font-size:.77rem}
       <path d="M35 0H500V410H35Z" fill="url(#grid)"/>
       <g fill="none" stroke="#6de2c3" stroke-opacity=".26">
         <path d="M61 270 154 216 215 251 319 191 410 244 472 208M154 216V152l65-38m191 130v64m-195-57v71l-58 33M319 191V96l60-35"/>
-        <ellipse cx="275" cy="305" rx="135" ry="32"/>
+        <ellipse class="hero-ground" cx="275" cy="305" rx="135" ry="32"/>
       </g>
-      <g stroke="#79dbbd" stroke-width="1.4" stroke-linejoin="round">
+      <g class="hero-cube" stroke="#79dbbd" stroke-width="1.4" stroke-linejoin="round">
         <path d="M260 75 365 135 260 195 155 135Z" fill="url(#face)"/>
         <path d="M155 135 260 195V313l-105-60Z" fill="#18352f"/>
         <path d="M260 195 365 135V253l-105 60Z" fill="#102622"/>
