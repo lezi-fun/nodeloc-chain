@@ -1,4 +1,8 @@
 """Check the standalone gateway views without a node or external network."""
+import json
+from pathlib import Path
+import threading
+from http.client import HTTPConnection
 import unittest
 from unittest.mock import patch
 
@@ -18,11 +22,78 @@ class GatewayViews(unittest.TestCase):
             for namespace in ("loc", "nodeloc"):
                 page = gateway.status_page(namespace, "alice", data)
                 self.assertIn("alice." + namespace, page)
-                self.assertIn("https://nloc.cc/names?name=alice", page)
+                self.assertIn("https://nloc.cc/names?name=alice." + namespace, page)
             data["holder"] = "0x" + "2" * 40
             page = gateway.status_page("loc", "alice", data)
             self.assertIn("去设置主页链接", page)
             self.assertIn("/address/" + data["holder"], page)
+
+    def test_deployment_matches_default_resolver(self):
+        path = Path(__file__).resolve().parents[1] / "contracts" / "deployment-resolver.json"
+        deployed = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(gateway.DEFAULT_REGISTRAR, deployed["registrar"])
+        self.assertEqual(gateway.DEFAULT_RESOLVER, deployed["contract"])
+
+    @patch.object(gateway, "DOMAIN_NFT_ADDRESS", "")
+    def test_redirect_uses_abi_for_each_namespace(self):
+        server = gateway.ThreadingHTTPServer(("127.0.0.1", 0), gateway.Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        target = "https://dweb.link/ipns/example.org/"
+        with patch.object(gateway, "_cache", {}), patch.object(
+                gateway, "RESOLVER_ADDRESS", gateway.DEFAULT_RESOLVER):
+            for host, ns in (("alice.nloc.cc", 1), ("alice_nl.nloc.cc", 0)):
+                response = [gateway._word(1)]
+                if ns == 1:
+                    response.append(gateway._word(2000000000))
+                response.append(gateway.encode_string_arg(target))
+                with patch.object(gateway, "eth_call", side_effect=response) as call:
+                    client = HTTPConnection(*server.server_address, timeout=3)
+                    try:
+                        client.request("GET", "/", headers={"Host": host})
+                        r = client.getresponse()
+                        r.read()
+                        self.assertEqual(302, r.status)
+                        self.assertEqual(target, r.getheader("Location"))
+                        self.assertEqual("no-store", r.getheader("Cache-Control"))
+                        call.assert_called_with(gateway.DEFAULT_RESOLVER, "0x6927a30a" +
+                                                gateway.encode_uint8_string_args(ns, "alice").hex())
+                    finally:
+                        client.close()
+
+    @patch.object(gateway, "DOMAIN_NFT_ADDRESS", "0x" + "a" * 40)
+    @patch.object(gateway, "RESOLVER_ADDRESS", gateway.DEFAULT_RESOLVER)
+    def test_wrapped_name_shows_token_holder_and_keeps_resolver_link(self):
+        vault = gateway._word(11)
+        owner = gateway._word(22)
+        info = owner + gateway._word(1) + vault + gateway._word(0)
+        target = "https://example.org/"
+        responses = [vault, gateway._word(2000000000), info, gateway.encode_string_arg(target)]
+        with patch.object(gateway, "_cache", {}), patch.object(gateway, "eth_call", side_effect=responses) as call:
+            data = gateway.lookup("loc", "alice")
+        self.assertEqual(data["holder"], gateway.decode_address(owner))
+        self.assertEqual(data["record_url"], target)
+        expected = gateway._word(1) + gateway._word(96) + gateway._word(0) + gateway.encode_string_arg("alice")[32:]
+        self.assertEqual(call.call_args_list[2].args, (gateway.DOMAIN_NFT_ADDRESS, "0x571708f8" + expected.hex()))
+
+    @patch.object(gateway, "DOMAIN_NFT_ADDRESS", "0x" + "b" * 40)
+    @patch.object(gateway, "RESOLVER_ADDRESS", gateway.DEFAULT_RESOLVER)
+    def test_invalid_nft_binding_stops_startup(self):
+        registrar = gateway._word(int(gateway.REGISTRAR_ADDRESS, 16))
+        with patch.object(gateway, "eth_call", side_effect=[registrar, gateway._word(1)]):
+            with self.assertRaisesRegex(SystemExit, "不一致"):
+                gateway._check_config()
+
+    def test_disallow_loops_and_unsafe_redirects(self):
+        for url in ("https://alice.nloc.cc./", "http://alice.loc", "https://ALICE.loc.lezi.chat"):
+            self.assertTrue(gateway.points_to_self(url, "loc", "alice"))
+        self.assertFalse(gateway.points_to_self("https://alice_nl.nloc.cc", "loc", "alice"))
+        for url in ("javascript:foo", "https://@example.com", "https://a.com/\r\nx",
+                    "https://example.com/" + "a" * 512):
+            self.assertFalse(gateway.valid_record_url(url))
 
     def test_error_message_stays_plain_text(self):
         page = gateway.error_page("错误", "<bad>", "<b>错误</b>")

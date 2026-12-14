@@ -12,7 +12,8 @@ URL 记录：有有效记录则 302 跳转，没有则返回状态页（已注�
 环境变量：
   RPC_URL           节点 JSON-RPC 地址（默认 http://127.0.0.1:8545）
   REGISTRAR_ADDRESS 注册合约地址（默认现行合约）
-  RESOLVER_ADDRESS  Resolver 合约地址；可为空（未部署时只显示状态页）
+  RESOLVER_ADDRESS  默认使用与注册合约配套的 Resolver，显式留空关闭跳转
+  DOMAIN_NFT_ADDRESS  可选，已核验的 ERC-721 域名合约地址
   BIND / PORT       监听地址与端口（默认 127.0.0.1:18081）
   NAMES_URL         域名管理页地址（默认 https://nloc.cc/names）
   EXPLORER_URL      区块浏览器地址（默认 https://explorer.nloc.cc）
@@ -36,9 +37,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlencode, urlparse
 
 RPC_URL = os.environ.get("RPC_URL", "http://127.0.0.1:8545")
-REGISTRAR_ADDRESS = os.environ.get(
-    "REGISTRAR_ADDRESS", "0xbbb6ced77842c01a820cc04c698723166ca3889c")
-RESOLVER_ADDRESS = os.environ.get("RESOLVER_ADDRESS", "").strip()
+# See contracts/deployment-resolver.json. A custom registrar needs its own resolver.
+DEFAULT_REGISTRAR = "0xbbb6ced77842c01a820cc04c698723166ca3889c"
+DEFAULT_RESOLVER = "0x10f01e288c4bbb4937b048cdc114df23b720aa8b"
+REGISTRAR_ADDRESS = os.environ.get("REGISTRAR_ADDRESS", DEFAULT_REGISTRAR)
+RESOLVER_ADDRESS = os.environ.get(
+    "RESOLVER_ADDRESS", DEFAULT_RESOLVER if REGISTRAR_ADDRESS.lower() == DEFAULT_REGISTRAR else ""
+).strip()
+DOMAIN_NFT_ADDRESS = os.environ.get("DOMAIN_NFT_ADDRESS", "").strip()
 BIND = os.environ.get("BIND", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "18081"))
 NAMES_URL = os.environ.get("NAMES_URL", "https://nloc.cc/names")
@@ -46,7 +52,7 @@ EXPLORER_URL = os.environ.get("EXPLORER_URL", "https://explorer.nloc.cc")
 
 CACHE_TTL = 15  # 秒；短缓存防刷 RPC，记录变更最多延迟这么久生效
 RPC_TIMEOUT = 8
-MAX_URL_LEN = 2048
+MAX_URL_LEN = 512
 ZERO_ADDRESS = "0x" + "0" * 40
 CST = timezone(timedelta(hours=8))
 
@@ -59,6 +65,7 @@ SEL_RESOLVE_IDENTITY = "0xf5beea5c"  # resolveIdentity(string) -> address
 SEL_RESOLVE_LOC = "0x228c5f58"       # resolveLoc(string) -> address
 SEL_LOC_EXPIRY = "0x42442a83"        # locExpiry(string) -> uint64
 SEL_PRICE_OF = "0xab9a78df"          # priceOf(string) -> uint256
+SEL_INSPECT = "0x571708f8"           # inspect(uint8,string,address)
 SEL_GET_RECORD = "0x6927a30a"        # getRecord(uint8,string) -> string
 
 # 与注册合约构造函数一致的保留名，两个命名空间都不可注册。
@@ -87,6 +94,12 @@ def _check_config():
         raise SystemExit(f"REGISTRAR_ADDRESS 不是合法地址: {REGISTRAR_ADDRESS!r}")
     if RESOLVER_ADDRESS and not ADDRESS_RE.match(RESOLVER_ADDRESS):
         raise SystemExit(f"RESOLVER_ADDRESS 不是合法地址: {RESOLVER_ADDRESS!r}")
+    if DOMAIN_NFT_ADDRESS:
+        if not ADDRESS_RE.fullmatch(DOMAIN_NFT_ADDRESS) or not RESOLVER_ADDRESS:
+            raise SystemExit("NFT 需要有效的域名合约地址和解析合约地址")
+        if (decode_address(eth_call(DOMAIN_NFT_ADDRESS, "0x2b20e397")) != REGISTRAR_ADDRESS.lower()
+                or decode_address(eth_call(DOMAIN_NFT_ADDRESS, "0x04f3bcec")) != RESOLVER_ADDRESS.lower()):
+            raise SystemExit("NFT 合约关联的注册或解析合约与本地配置不一致")
     for name, url in (("NAMES_URL", NAMES_URL), ("EXPLORER_URL", EXPLORER_URL)):
         if urlparse(url).scheme not in ("http", "https"):
             raise SystemExit(f"{name} 必须是 http/https 地址: {url!r}")
@@ -225,12 +238,19 @@ def lookup(namespace, label):
     record_invalid = False
     if holder != ZERO_ADDRESS and RESOLVER_ADDRESS:
         ns_id = 0 if namespace == "nodeloc" else 1
+        if DOMAIN_NFT_ADDRESS:
+            args = _word(ns_id) + _word(96) + _word(0) + encode_string_arg(label)[32:]
+            info = eth_call(DOMAIN_NFT_ADDRESS, SEL_INSPECT + args.hex())
+            if len(info) != 128:
+                raise RpcError("NFT 合约返回长度异常")
+            # Migrated names are held by a vault in V1. Show the ERC-721 owner.
+            holder = decode_address(info)
         raw = eth_call(RESOLVER_ADDRESS,
                        SEL_GET_RECORD
                        + encode_uint8_string_args(ns_id, label).hex())
         url = decode_string(raw)
         if url:
-            if valid_record_url(url):
+            if valid_record_url(url) and not points_to_self(url, namespace, label):
                 record_url = url
             else:
                 record_invalid = True
@@ -259,6 +279,13 @@ def lookup(namespace, label):
     return result
 
 
+def points_to_self(url, namespace, label):
+    host = urlparse(url).hostname.rstrip(".")
+    domain = f"{label}.{namespace}"
+    prefix = label + ("_nl" if namespace == "nodeloc" else "")
+    return host in {domain, domain + ".lezi.chat", prefix + ".nloc.cc"}
+
+
 def valid_record_url(url):
     """记录 URL 只允许 http/https，且能安全放进 Location 头。
 
@@ -281,7 +308,7 @@ def valid_record_url(url):
         return False
     if not parts.hostname:
         return False
-    if parts.username or parts.password:
+    if parts.username is not None or parts.password is not None:
         return False
     return True
 
@@ -384,24 +411,24 @@ def status_page(namespace, label, info):
                      f'{esc(fmt_time(expiry))}（还剩约 {days} 天）</div>')
         elif namespace == "nodeloc":
             rows += '<div class="row"><span class="k">有效期：</span>永久（身份名不续费）</div>'
-        if info["record_invalid"]:
-            note = ("域名主人设置了主页链接，但格式无效（仅支持 http/https），"
+        if not RESOLVER_ADDRESS:
+            note = "本网关未启用解析合约，无法跳转，请联系网关管理员。"
+        elif info["record_invalid"]:
+            note = ("跳转地址无效或指向自身，"
                     "网关已忽略该记录。")
         else:
             note = "域名主人尚未设置主页链接（或解析记录尚未生效）。"
         body = (f"<h1>{esc(domain)}</h1>"
                 f'<p class="sub">这个域名已在 NodeLoc 链上注册。</p>'
-                f"{rows}<p class=\"note\">{esc(note)}"
-                f"如果你是域名主人，可以去域名管理页设置主页链接，"
-                f"之后访问本页会自动跳转。</p>"
-                + names_button("去设置主页链接", label))
+                f"{rows}<p class=\"note\">{esc(note)}</p>"
+                + names_button("去设置主页链接", domain))
     elif namespace == "nodeloc":
         body = (f"<h1>{esc(domain)}</h1>"
                 f'<p class="sub">这个身份名尚未被认领。</p>'
                 f'<p class="note">.nodeloc 是身份名，按 NodeLoc 论坛用户名'
                 f"一对一分配、本人免费认领，不能抢注他人的用户名。"
                 f"如果你就是 {esc(label)} 本人，可以去域名管理页认领。</p>"
-                + names_button("去认领身份名", label))
+                + names_button("去认领身份名", domain))
     else:
         price = fmt_nloc(info["price_wei"]) if info["price_wei"] is not None else "?"
         if expiry and expiry <= now:
@@ -417,7 +444,7 @@ def status_page(namespace, label, info):
                 f'{esc(price)} NLOC / 年</div>'
                 f'<p class="note">.loc 先到先得，注册后可设置主页链接，'
                 f"访问本页会自动跳转到你的主页。</p>"
-                + names_button("去注册域名", label))
+                + names_button("去注册域名", domain))
     return page(domain, body)
 
 
@@ -543,11 +570,12 @@ class Handler(BaseHTTPRequestHandler):
                 f'<div class="row"><a href="{esc(target)}">{esc(target)}</a></div>'
                 f'<p class="note">目标地址由域名主人在链上设置，'
                 f"NodeLoc 网关不对其内容负责。</p>")
-            self._send(302, body, extra_headers={"Location": target},
-                       cacheable=True)
+            # Cache only lookups. A second cache in the browser can double
+            # the delay after saving a new target or transferring the name.
+            self._send(302, body, extra_headers={"Location": target})
             return
 
-        self._send(200, status_page(namespace, label, info), cacheable=True)
+        self._send(200, status_page(namespace, label, info))
 
 
 def main():
