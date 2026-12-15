@@ -21,7 +21,7 @@ export function ago(ts, now) {
   return Math.floor(s / 86400) + ' 天前';
 }
 export function reward(n) {
-  return n === 0 ? '0' : n >= 6500 ? '0.02' : '2';
+  return n === 0 ? '0' : n >= 33000 ? '0.1' : n >= 6500 ? '0.02' : '2';
 }
 export const short = (h) => (h.length > 17 ? h.slice(0, 10) + '…' + h.slice(-6) : h);
 export function heightKey(input) {

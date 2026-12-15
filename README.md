@@ -16,7 +16,7 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 | 链名 | NodeLoc |
 | 代币 | NLOC |
 | chainId / networkId | 20261212 |
-| 共识 | Ethash PoW，区块奖励 0.02 NLOC/块 |
+| 共识 | Ethash PoW，区块奖励 0.1 NLOC/块（高度 33000 起；此前 0.02） |
 | RPC | https://rpc.nloc.cc |
 | 一键添加网络 | https://nloc.cc/add（在钱包浏览器打开） |
 | 域名认领/抢注 | https://nloc.cc/names |
@@ -34,13 +34,14 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 
 ## 挖矿
 
-任何人都可以跑节点挖矿，奖励 0.02 NLOC/块直接进你的钱包。
+任何人都可以跑节点挖矿，奖励 0.1 NLOC/块直接进你的钱包（高度 33000 起）。
 
 ### 准备
 
-> **奖励规则**：区块奖励在**高度 6500** 从 2 降到 0.02 NLOC/块。
-> 挖矿**必须使用本仓库发布的 fork 版 geth**（release/），
-> 官方 core-geth 的奖励规则不一致，激活后挖出的块会被网络拒绝/分叉。
+> **奖励规则**：区块奖励高度 6500 前 2 NLOC/块，6500 起 0.02 NLOC/块，
+> **高度 33000 起涨到 0.1 NLOC/块**。挖矿**必须使用本仓库发布的 fork 版 geth**
+> （release/，v0.2.0 起含 33000 涨幅规则）；旧版 fork geth 和官方 core-geth
+> 在高度 33000 后挖出的块会被网络拒绝/分叉，矿工请提前升级。
 
 1. 下载本仓库发布的 fork 版 geth（release/，基于 core-geth 1.12.24-unstable
    commit 4720ac3，仅改奖励规则，补丁见 release/nodeloc-reward.patch）

@@ -21,9 +21,19 @@ PORT = int(os.environ.get("PORT", "18080"))
 DB_PATH = os.environ.get(
     "DB_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "explorer.db"))
 BLOCK_REWARD_WEI = 2 * 10 ** 18
-# Reward drops to 0.02 NLOC from height 6500
+# Reward: 2 NLOC before 6500, 0.02 from 6500, 0.1 from 33000
 REWARD_ACTIVATION_HEIGHT = 6500
 BLOCK_REWARD_WEI_AFTER = 2 * 10 ** 16
+REWARD_INCREASE_HEIGHT = 33000
+BLOCK_REWARD_WEI_INCREASED = 10 ** 17
+
+
+def block_reward_wei(height):
+    if height >= REWARD_INCREASE_HEIGHT:
+        return BLOCK_REWARD_WEI_INCREASED
+    if height >= REWARD_ACTIVATION_HEIGHT:
+        return BLOCK_REWARD_WEI_AFTER
+    return BLOCK_REWARD_WEI
 CST = timezone(timedelta(hours=8))
 
 db_lock = threading.Lock()
@@ -667,7 +677,7 @@ def overview():
     else:
         status = '<span class="badge">节点已连接 · 高度一致</span>'
     height = tip if tip is not None else last
-    reward = (fmt_nloc(BLOCK_REWARD_WEI_AFTER if height >= REWARD_ACTIVATION_HEIGHT else BLOCK_REWARD_WEI)
+    reward = (fmt_nloc(block_reward_wei(height))
               if height is not None and height > 0 else "—")
     stats = (stat("block", "当前区块高度", f"{tip:,}" if tip is not None else "—") +
              stat("index", "已索引高度", f"{last:,}" if last is not None else "—") +
@@ -759,7 +769,7 @@ def block_page(key):
         txs = conn.execute("SELECT * FROM txs WHERE block_number=? ORDER BY tx_index",
                            (b["number"],)).fetchall()
     fees = sum(int(t["effective_gas_price"] or 0) * (t["gas_used"] or 0) for t in txs)
-    reward = 0 if b["number"] == 0 else (BLOCK_REWARD_WEI_AFTER if b["number"] >= REWARD_ACTIVATION_HEIGHT else BLOCK_REWARD_WEI)
+    reward = 0 if b["number"] == 0 else block_reward_wei(b["number"])
     next_link = f'<a href="/block/{b["number"]+1}">下一块 →</a>' if has_next else ""
     prev_link = f'<a href="/block/{b["number"]-1}">← 上一块</a>' if b["number"] > 0 else ""
     body = f"""
