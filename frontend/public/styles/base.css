@@ -1,0 +1,35 @@
+:root {
+  color-scheme:dark; --ink:#0b1116; --panel:#111b22; --raised:#142129; --line:#273840;
+  --text:#eef5f2; --muted:#9dafb6; --accent:#6de2c3; --accent-hover:#99efd9;
+  --amber:#f1ce8b; --red:#ffaaa6; --blue:#a6c8ff;
+  --font:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --code:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-width:0;background:var(--ink);color:var(--text);font-family:var(--font);line-height:1.6}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent-hover)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(2rem,5vw,4rem);line-height:1.13;letter-spacing:-.045em}
+h2{font-size:clamp(1.15rem,2.2vw,1.65rem);line-height:1.25;letter-spacing:-.018em}
+h3{font-size:1.065rem}
+p{color:var(--muted)}
+p+p{margin-top:.7rem}
+strong{color:var(--text)}
+code,.mono{font-family:var(--code);overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.skip{position:fixed;inset:10px auto auto 10px;z-index:2;padding:.65rem 1rem;background:var(--accent);color:var(--ink);transform:translateY(-180%)}
+.skip:focus{transform:none;color:var(--ink)}
+.topbar{border-bottom:1px solid var(--line);background:var(--ink)}
+.head{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap;color:var(--text);text-decoration:none;font-size:1.32rem;font-weight:800;letter-spacing:-.035em}
+.brand img{width:35px;height:35px}
+.nav{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.nav a{color:var(--muted);text-decoration:none;font-size:.89rem;white-space:nowrap;padding:.5rem .66rem;border-radius:7px}
+.nav a:hover,.nav a[aria-current]{color:var(--text);background:var(--raised)}
+.nav a[aria-current]{color:var(--accent)}
+.main{padding-block:36px 64px}
+.eyebrow{display:flex;align-items:center;gap:.65rem;margin-bottom:.9rem;color:var(--accent);font:.73rem/1.4 var(--code);letter-spacing:.12em;text-transform:uppercase}
+.eyebrow::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #6de2c367;flex:none}
+.lead{max-width:42rem;font-size:clamp(.99rem,1.8vw,1.13rem);margin-top:1.05rem}
