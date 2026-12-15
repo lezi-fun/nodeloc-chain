@@ -172,6 +172,75 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   .rules{order:1}
   .column section[aria-labelledby="contracts-heading"]{order:2}
 }
+.page-intro{padding:clamp(20px,3vw,34px)}
+.page-intro h1{font-size:clamp(1.8rem,3vw,2.4rem)}
+.mine-head,.gateway-url,.edit-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#mine [hidden]{display:none}
+#my-status{font-size:.9rem;margin-top:8px;overflow-wrap:anywhere}
+#my-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:0;margin:18px 0 0;list-style:none;max-height:330px;overflow:auto}
+#my-list:empty{display:none}
+#my-list li{position:relative;border:1px solid #335c53;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:13px;overflow:hidden;padding:18px;background:linear-gradient(110deg,#163b34,#0e2425)}
+#my-list li::before{content:"";position:absolute;right:0;top:0;width:180px;height:100%;opacity:.22;pointer-events:none;background:repeating-radial-gradient(ellipse at 90% -60%,transparent 0 8px,#61bda2 9px,transparent 10px);mask-image:linear-gradient(90deg,transparent,black)}
+#my-list li>*{position:relative}
+#my-list strong{display:block;font:700 1.26rem/1.35 var(--code);letter-spacing:-.04em;overflow-wrap:anywhere}
+#my-list li>div{min-width:0}
+#my-list a{font-size:.82rem;text-decoration:none}
+#my-list button{flex:none;font-size:.85rem;padding:.6rem .75rem;background:#a1f3d8;color:#0a2821}
+#my-list button:hover{background:#c0ffe8}
+.result-card.managed{border-color:#3d7467;background:linear-gradient(155deg,#122e2a,#0d181e 58%)}
+.managed h3{font:700 1.35rem/1.4 var(--code);letter-spacing:-.03em}
+.managed h3 .tag{font:600 .8rem var(--font);letter-spacing:normal}
+.record-tools{margin-top:14px;border-block:1px solid #2c4348;padding:12px 0 16px}
+.gateway-url a{font:600 .95rem var(--code);overflow-wrap:anywhere;min-width:0}
+.result-card .gateway-url button{min-height:36px;margin:0;padding:6px 10px;font-size:.8rem}
+.edit-label{margin-top:18px;font-size:1.05rem}
+.target-hint{margin-top:6px;overflow-wrap:anywhere}
+.edit-actions{justify-content:flex-start}
+.edit-actions .primary{flex:1}
+.edit-actions button:disabled{cursor:not-allowed}
+@media(prefers-reduced-motion:no-preference){#my-list li{animation:enter .28s ease-out backwards}}
+@media(max-width:530px){#my-list li{padding:12px;gap:8px}#my-list strong{font-size:1.03rem}#my-list button{font-size:.8rem;padding:.48rem}.result-card{padding:13px}.mine-head button{font-size:.87rem}}
+.mine-only{display:none}
+.personal .mine-only{display:block}
+.personal .catalog-only,.personal .rules,.personal [aria-labelledby="contracts-heading"]{display:none}
+.personal .overview-metrics{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;margin-top:20px}
+.overview-metrics div{padding:14px 18px;background:#071417a6;border:1px solid #24453f;border-radius:12px;min-width:0}
+.overview-metrics dt{font-size:.8rem;color:var(--muted)}
+.overview-metrics dd{color:var(--accent);font:650 1.45rem/1.55 var(--font);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#my-balance{font-size:1.12rem;line-height:2}
+.personal #my-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));max-height:none;overflow:visible}
+.personal #my-list li{min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;border-color:#335049;background:#0e1b20}
+.personal #my-list li::before{content:none}
+.personal #my-list .cover{position:relative;min-height:142px;display:flex;flex-direction:column;align-items:start;justify-content:space-between;padding:17px;overflow:hidden;background:linear-gradient(121deg,hsl(var(--tone) 54% 24%),#08171d)}
+.cover svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cover .edition,.cover strong{position:relative;text-shadow:0 2px 9px #082125}
+.cover .edition{font:600 .72rem var(--code);letter-spacing:.08em;color:white}
+.personal #my-list strong{font-size:1.55rem;line-height:1.18;margin-top:25px;max-width:100%;letter-spacing:-.055em}
+.personal #my-list .domain-body{padding:14px 16px 16px;display:grid;gap:10px;flex:1;align-content:space-between}
+.domain-meta,.domain-actions,.dialog-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:space-between;align-items:center}
+.domain-meta{font-size:.8rem;color:var(--muted)}
+.personal #my-list .domain-actions button{flex:1;padding-inline:9px;min-height:38px;font-size:.8rem}
+.personal #my-list .domain-actions .secondary{background:#193031;color:var(--text);border-color:#2c474a}
+.personal #my-list .domain-actions .secondary:hover{background:#274442}
+.personal #my-list .domain-actions a{padding:.4rem .2rem}
+.personal #my-list .domain-actions .resume{background:var(--amber)}
+#my-subtitle{font-size:.83rem;margin-top:14px;color:var(--muted)}
+#my-subtitle a{margin-left:6px}
+#mine .eyebrow{margin-bottom:8px}
+.mine-head>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+#move{color:var(--text);background:#101f26;max-width:min(480px,calc(100% - 24px));border-radius:18px;border:1px solid #3e625d;padding:clamp(18px,4vw,28px);max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+#move::backdrop{background:#040d13d9;backdrop-filter:blur(5px)}
+#move h2{font-size:1.65rem;margin-bottom:14px}
+#move p{font-size:.9rem}
+#move ol{padding:0;margin:16px 0;list-style:none;display:grid;gap:6px}
+#move li{padding:10px 12px;border:1px solid var(--line);color:var(--muted);border-radius:9px}
+#move li[aria-current]{border-color:#528f80;background:#15332f;color:var(--accent);font-weight:650}
+#move .mono{font-size:.78rem}
+#move button[hidden]{display:none}
+.dialog-actions{justify-content:flex-end;margin-top:16px}
+@media(prefers-reduced-motion:no-preference){#move[open]{animation:enter .2s ease-out}.cover svg{transition:transform .45s ease-out}#my-list li:hover .cover svg{transform:scale(1.06)}}
+@media(max-width:650px){.personal .overview-metrics{grid-template-columns:1fr 1fr;gap:7px}.overview-metrics div{padding:10px 12px}.overview-metrics div:last-child{grid-column:1/-1}.overview-metrics dd{font-size:1.15rem}}
+
 </style>
 </head>
 <body>
@@ -181,28 +250,59 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     <a class="brand" href="/"><img src="/icon.svg" alt="">NodeLoc</a>
     <nav class="nav" aria-label="主导航">
       <a href="/">首页</a>
-      <a href="/names" aria-current="page">域名</a>
+      <a href="/names" id="catalog-link" aria-current="page">域名</a>
       <a href="/add">添加网络</a>
       <a href="https://explorer.nloc.cc" class="external">区块浏览器<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <a id="personal-link" href="/names?view=mine">我的</a>
     </nav>
   </div>
 </header>
 <main class="shell main" id="main" tabindex="-1">
-  <section class="page-intro" aria-labelledby="names-title">
-    <div class="eyebrow">NAME SERVICE / 链上域名</div>
-    <h1 id="names-title">查找和管理域名</h1>
-    <p class="lead">查询不需要连接钱包。认领、注册、续费、转让或设置主页链接时，再用钱包确认。</p>
+  <section class="page-intro" id="mine" aria-labelledby="names-title">
+    <div class="mine-head">
+      <div><div class="eyebrow">MY DOMAINS / 域名管理</div>
+        <h1 id="names-title">我的域名</h1></div>
+      <div><a class="btn catalog-only" href="/names?view=mine">进入我的 →</a>
+      <button id="my-connect" type="button" class="primary">连接钱包</button>
+      <button id="my-refresh" type="button" hidden>刷新域名</button></div>
+    </div>
+    <p id="my-status" role="status">连接购买时的钱包，直接设置跳转、续费或转让。</p>
+    <dl class="mine-only overview-metrics" aria-label="域名概览">
+      <div><dt>持有域名</dt><dd id="my-count">—</dd></div>
+      <div><dt>30 天内到期</dt><dd id="my-soon">—</dd></div>
+      <div><dt>钱包余额 · NLOC</dt><dd id="my-balance">—</dd></div>
+    </dl>
+    <ul id="my-list" aria-label="当前钱包持有的域名"></ul>
+    <button type="button" id="my-earlier" hidden>查找更早的域名</button>
+    <p class="mine-only" id="my-subtitle"><span id="migration-status">请选择域名设置跳转、续费或转让。</span><a href="/names">注册新域名 →</a></p>
   </section>
+  <dialog id="move" aria-labelledby="move-heading" aria-describedby="move-warning">
+    <div class="eyebrow" id="move-name"></div>
+    <h2 id="move-heading">将旧域名迁移为 NFT？</h2>
+    <p id="move-warning"></p>
+    <ol id="move-steps">
+      <li>01　为这个域名创建专属接收合约</li>
+      <li>02　向专属合约转入旧域名</li>
+      <li>03　铸造 ERC-721 到当前钱包</li>
+    </ol>
+    <p class="mono" style="white-space:pre-line" id="move-address"></p>
+    <p role="status" id="move-note" class="warn"></p>
+    <div class="dialog-actions">
+      <button id="move-cancel" type="button" autofocus>暂不迁移</button>
+      <button id="move-back" type="button" hidden>取回旧域名</button>
+      <button id="move-next" type="button" class="primary">创建专属接收合约</button>
+    </div>
+  </dialog>
 
   <div class="tool-grid">
     <div class="column">
       <section class="card" aria-labelledby="search-heading">
         <div class="card-label">01 / 查询</div>
-        <h2 id="search-heading">查询域名</h2>
+        <h2 id="search-heading">查找和管理域名</h2>
         <label class="search-label" for="labelInput">域名或用户名</label>
         <div class="row">
-          <input id="labelInput" placeholder="例如 alice 或 alice.loc" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="search-help">
-          <button id="queryBtn" class="primary" type="button">查询</button>
+          <input id="labelInput" placeholder="输入完整域名，如 alice.loc" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="search-help">
+          <button id="queryBtn" class="primary" type="button">查询 / 管理</button>
         </div>
         <p class="small field-help" id="search-help">3–32 位小写字母、数字或连字符；连字符不能在首尾。可带 .nodeloc 或 .loc 后缀。</p>
         <div id="queryResult" aria-live="polite"></div>
@@ -219,10 +319,11 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
       <section class="card" id="wallet-panel" aria-labelledby="wallet-heading">
         <div class="card-label">02 / 钱包</div>
         <h2 id="wallet-heading">连接钱包</h2>
-        <p>只有修改链上记录时才需要钱包。</p>
+        <p>优先恢复上次使用的钱包。修改记录时需要持有者签名。</p>
         <div id="wallets" class="wallet-actions"><p id="detecting" role="status">正在检测钱包…</p></div>
         <div id="accountBox" class="hidden">
           <div class="status" id="accountInfo" role="status"></div>
+          <button type="button" id="disconnectBtn">断开 / 更换钱包</button>
           <button id="switchBtn" class="primary hidden" type="button">切换 / 添加 NodeLoc 网络</button>
         </div>
         <div id="deeplinks" class="hidden wallet-links">
@@ -284,6 +385,17 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   var CHAIN_ID_HEX = '0x135295c';
   var RPC = 'https://rpc.nloc.cc';
   var EXPLORER = 'https://explorer.nloc.cc';
+  var NFT = ''; // Set only after deploying and verifying NodeLocDomainNFT on NodeLoc.
+  var personal = new URLSearchParams(location.search).get('view') === 'mine';
+  if (personal) {
+    document.title = '我的域名 · NodeLoc';
+    document.body.classList.add('personal');
+    document.getElementById('catalog-link').removeAttribute('aria-current');
+    document.getElementById('personal-link').setAttribute('aria-current','page');
+    document.getElementById('search-heading').textContent = '管理域名';
+    document.getElementById('migration-status').textContent = NFT ?
+      '旧域名可选择迁移为 NFT，也可继续使用原合约。' : 'NFT 迁移尚未启用，现有域名可正常管理。';
+  }
   var PAGE_URL;
   var CHAIN_PARAMS = {
     chainId: CHAIN_ID_HEX,
@@ -410,12 +522,11 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     return BigInt(hex);
   }
   function decodeString(hex) {
-    if (!hex || hex === '0x') return '';
-    var bytes = hexToBytes(hex);
-    if (bytes.length < 64) return '';
-    var len = 0;
-    for (var i = 32; i < 64; i++) len = len * 256 + bytes[i];
-    return new TextDecoder().decode(bytes.slice(64, 64 + len));
+    if (!/^0x[0-9a-f]+$/i.test(hex) || hex.length < 130 || (hex.length - 2) % 64 ||
+        hex.slice(2, 66) !== wordFromBigInt(32)) throw new Error('解析合约响应异常');
+    var len = parseInt(hex.slice(66, 130), 16);
+    if (len > 512 || hex.length < 130 + len * 2) throw new Error('解析记录长度异常');
+    return new TextDecoder('utf-8', {fatal: true}).decode(hexToBytes(hex.slice(130, 130 + len * 2)));
   }
   function fmtEther(wei) {
     wei = BigInt(wei);
@@ -448,7 +559,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
       });
   }
   function resolverCall(sig, types, values) {
-    if (!RESOLVER) return Promise.resolve('');
+    if (!RESOLVER) return Promise.resolve(null);
     return rpc('eth_call', [{ to: RESOLVER, data: callData(sig, types, values) }, 'latest'])
       .then(function (hex) { return hex && hex.length >= 130 ? decodeString(hex) : null; })
       .catch(function () { return null; });
@@ -460,7 +571,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   var diagEl = document.getElementById('diag');
   var toastEl = document.getElementById('toast');
   var seenProviders = [];
-  var autoConnectTried = false;
+  var walletOptions = [];
   var walletCount = 0;
   var provider = null;
   var account = null;
@@ -504,9 +615,14 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     }
   }
 
+  function domainQuery(label) {
+    var params = new URLSearchParams();
+    if (personal) params.set('view','mine');
+    if (label) params.set('name',label);
+    return params.toString() ? '?' + params : '';
+  }
   function updateWalletLinks(label) {
-    PAGE_URL = location.protocol + '//' + location.host + '/names' +
-      (label ? '?name=' + encodeURIComponent(label) : '');
+    PAGE_URL = location.protocol + '//' + location.host + '/names' + domainQuery(label);
     var enc = encodeURIComponent(PAGE_URL);
     document.getElementById('dl-metamask').href = 'https://metamask.app.link/dapp/' + PAGE_URL.split('//')[1];
     document.getElementById('dl-okx').href = 'okx://wallet/dapp/url?dappUrl=' + enc;
@@ -556,7 +672,9 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     btn.appendChild(document.createTextNode('连接 ' + name));
     btn.addEventListener('click', function () { connect(p, name, btn); });
     walletsEl.appendChild(btn);
-    maybeAutoConnect(p, name, btn);
+    walletOptions.push({p: p, name: name, btn: btn});
+    watchWallet(p);
+    scheduleRestore();
   }
 
   window.addEventListener('eip6963:announceProvider', function (event) {
@@ -564,7 +682,6 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     var info = detail.info || {};
     addWalletButton(detail.provider, info.name || '钱包', info.icon);
   });
-  window.dispatchEvent(new Event('eip6963:requestProvider'));
 
   function identify(p) {
     if (!p) return '钱包';
@@ -647,6 +764,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
       if (version !== accountRevision) return;
       var chainId = parseInt(res[0], 16);
       var bal = res[1];
+      myBalance.textContent = bal !== null ? fmtEther(BigInt(bal)) : '—';
       var onChain = chainId === CHAIN_ID;
       var html = '已连接 <span class="mono">' + esc(account) + '</span>';
       if (bal !== null) html += '<br>余额 <b>' + fmtEther(BigInt(bal)) + ' NLOC</b>';
@@ -668,59 +786,173 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     });
   }
 
+  // Keep the user's choice across reloads. Never persist address or signatures.
+  // Wallets may be injected in different orders, including after page load.
+  function preference(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function rememberWallet(name) {
+    try {
+      if (name) {
+        localStorage.setItem('nloc-wallet-connected', name);
+        localStorage.removeItem('nloc-wallet-paused');
+      } else {
+        localStorage.removeItem('nloc-wallet-connected');
+        localStorage.setItem('nloc-wallet-paused', '1');
+      }
+    } catch (e) {}
+    autoPaused = !name;
+  }
+
   var subscribed = new WeakSet();
   var connecting = false;
-  function connect(p, name, btn) {
-    if (connecting) return Promise.resolve(false);
+  var autoPaused = preference('nloc-wallet-paused') === '1';
+  var requestedAgain = false;
+  var probeRevision = 0;
+  var probeTimer;
+  function clearAccount(pause) {
+    ++probeRevision;
+    ++accountRevision;
+    closeMove();
+    account = provider = null;
+    if (pause) rememberWallet(null);
+    document.getElementById('accountBox').classList.add('hidden');
+    document.getElementById('adminCard').classList.add('hidden');
+    document.getElementById('adminOut').value = '';
+    document.getElementById('adminOut').classList.add('hidden');
+    document.getElementById('adminCopyBtn').classList.add('hidden');
+    walletsEl.classList.remove('hidden');
+    loadOwned();
+    if (currentLabel) query(currentLabel);
+  }
+  document.getElementById('disconnectBtn').addEventListener('click', function () {
+    clearAccount(true);
+    toast('本页已断开，自动连接已暂停。选择钱包后会恢复。', 'ok');
+  });
+
+  function watchWallet(p) {
+    if (typeof p.on !== 'function' || subscribed.has(p)) return;
+    subscribed.add(p);
+    p.on('accountsChanged', function (accounts) {
+      if (provider !== p) {
+        if (!provider && accounts && accounts.length) scheduleRestore();
+        return;
+      }
+      if (!accounts || !/^0x[0-9a-f]{40}$/i.test(accounts[0])) {
+        clearAccount(false);
+        toast('钱包已锁定或断开，解锁后将尝试恢复。', 'warn');
+        return;
+      }
+      if (account === accounts[0].toLowerCase()) return;
+      closeMove();
+      account = accounts[0].toLowerCase();
+      document.getElementById('adminCard').classList.add('hidden');
+      document.getElementById('adminOut').value = '';
+      document.getElementById('adminOut').classList.add('hidden');
+      document.getElementById('adminCopyBtn').classList.add('hidden');
+      document.getElementById('accountBox').classList.add('hidden');
+      refreshAccount();
+      loadOwned();
+      if (currentLabel) query(currentLabel);
+    });
+    p.on('chainChanged', function () { if (provider === p) refreshAccount(); });
+    p.on('disconnect', function () { if (provider === p) clearAccount(false); });
+    p.on('connect', scheduleRestore);
+  }
+
+  async function connect(p, name, btn, authorized) {
+    if (connecting || provider) return;
+    ++probeRevision;
     connecting = true;
     btn.disabled = true;
-    toast('正在连接 ' + esc(name) + '，请在钱包弹窗里确认…');
-    return requestVia(p, 'eth_requestAccounts', []).then(function (accounts) {
-      if (!accounts || !accounts.length) throw new Error('钱包没有返回账户');
+    try {
+      if (!authorized) toast('正在连接 ' + esc(name) + '，请在钱包中确认…');
+      var accounts = authorized || await requestVia(p, 'eth_requestAccounts', []);
+      if (!accounts || !/^0x[0-9a-f]{40}$/i.test(accounts[0])) throw new Error('钱包没有返回账户');
       provider = p;
+      closeMove();
       account = accounts[0].toLowerCase();
-      try { localStorage.setItem('nloc-wallet-connected', name); } catch (e) {}
+      rememberWallet(name);
       walletsEl.classList.add('hidden');
-      toast('已连接 ' + esc(name) + '：' + esc(shortAddr(account)), 'ok');
-      if (typeof p.on === 'function' && !subscribed.has(p)) {
-        subscribed.add(p);
-        p.on('accountsChanged', function (accs) {
-          if (p !== provider) return;
-          account = accs && accs.length ? accs[0].toLowerCase() : null;
-          document.getElementById('accountBox').classList.add('hidden');
-          document.getElementById('adminCard').classList.add('hidden');
-          document.getElementById('adminOut').value = '';
-          document.getElementById('adminOut').classList.add('hidden');
-          document.getElementById('adminCopyBtn').classList.add('hidden');
-          if (!account) {
-            provider = null;
-            try { localStorage.removeItem('nloc-wallet-connected'); } catch (e) {}
-            walletsEl.classList.remove('hidden');
-            toast('钱包已断开，可以重新连接。', 'warn');
-          }
-          refreshAccount();
-          if (currentLabel) query(currentLabel);
-        });
-        p.on('chainChanged', function () { if (provider === p) refreshAccount(); });
-      }
-      return refreshAccount();
-    }).then(function () {
-      if (currentLabel) query(currentLabel);
-    }).catch(function (err) {
-      if (err && err.code === 4001) toast('你取消了连接。再点一次并在钱包里确认。', 'warn');
+      watchWallet(p);
+      if (!authorized) toast('已连接 ' + esc(name) + ' · ' + esc(shortAddr(account)), 'ok');
+      refreshAccount();
+      loadOwned();
+      if (currentLabel) query(currentLabel, focusEditor);
+      // Network changes may still require a wallet prompt. Never send a transaction on reconnect.
+      await ensureNodeLocChain().catch(function () {
+        if (provider === p) toast('钱包已连接。修改域名前请在钱包面板切换到 NodeLoc。', 'warn');
+      });
+    } catch (err) {
+      if (err && err.code === 4001) toast('已取消连接，可稍后选择钱包。', 'warn');
       else toast('连接失败：' + esc((err && err.message) || err), 'err');
-    }).then(function () { connecting = false; btn.disabled = false; return !!account; });
+    } finally {
+      connecting = false;
+      btn.disabled = false;
+    }
   }
+
+  function scheduleRestore() {
+    if (autoPaused || provider || connecting) return;
+    ++probeRevision;
+    clearTimeout(probeTimer);
+    probeTimer = setTimeout(restoreWallet, 80);
+  }
+  async function restoreWallet() {
+    if (autoPaused || provider || connecting) return;
+    var revision = ++probeRevision;
+    var remembered = preference('nloc-wallet-connected');
+    var candidates = walletOptions.filter(function (item) {
+      return !remembered || item.name === remembered || identify(item.p) === remembered;
+    });
+    // Do not silently substitute a different provider for the one the owner chose.
+    if (!candidates.length) return;
+    var available = await Promise.all(candidates.map(async function (item) {
+      var timer;
+      try {
+        return await Promise.race([
+          requestVia(item.p, 'eth_accounts', []),
+          new Promise(function (resolve) { timer = setTimeout(function () { resolve(null); }, 1800); })
+        ]);
+      } catch (e) { return null; } finally { clearTimeout(timer); }
+    }));
+    if (revision !== probeRevision || provider || connecting || autoPaused) return;
+    var i = available.findIndex(function (a) { return a && /^0x[0-9a-f]{40}$/i.test(a[0]); });
+    if (i >= 0) {
+      var selected = candidates[i];
+      return connect(selected.p, selected.name, selected.btn, available[i]);
+    }
+    // A previously connected wallet can require a fresh permission. Try once,
+    // even if visibility and late-injection events fire several times.
+    if (remembered && !requestedAgain && available.some(Array.isArray)) {
+      requestedAgain = true;
+      var saved = candidates[available.findIndex(Array.isArray)];
+      return connect(saved.p, saved.name, saved.btn);
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      scheduleRestore();
+      offerMigration();
+    }
+  });
+  window.addEventListener('pageshow', scheduleRestore);
+  window.addEventListener('focus', scheduleRestore);
 
   // 切到 NodeLoc 链（未添加则先添加），供自动连接与切换按钮共用
   function ensureNodeLocChain() {
-    return walletRequest('eth_chainId', []).then(function (hex) {
+    var current = provider;
+    function onCurrent(method, params) {
+      if (!current || provider !== current) return Promise.reject(new Error('钱包已切换'));
+      return requestVia(current, method, params);
+    }
+    return onCurrent('eth_chainId', []).then(function (hex) {
       if (parseInt(hex, 16) === CHAIN_ID) return true;
-      return walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }])
+      return onCurrent('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }])
         .catch(function (err) {
           if (err && (err.code === 4902 || /not added|unrecognized/i.test(err.message || ''))) {
-            return walletRequest('wallet_addEthereumChain', [CHAIN_PARAMS]).then(function () {
-              return walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }]);
+            return onCurrent('wallet_addEthereumChain', [CHAIN_PARAMS]).then(function () {
+              return onCurrent('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }]);
             });
           }
           throw err;
@@ -728,39 +960,10 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     });
   }
 
-  // 自动连接：已授权账号静默连上并切链；之前连过（localStorage 标记）则自动发起授权；
-  // 从未连过的访客不弹窗，等手动点按钮。
-  function maybeAutoConnect(p, name, btn) {
-    if (autoConnectTried || provider || connecting) return;
-    autoConnectTried = true;
-    var remembered = null;
-    try { remembered = localStorage.getItem('nloc-wallet-connected'); } catch (e) {}
-    requestVia(p, 'eth_accounts', []).then(function (accounts) {
-      if (accounts && accounts.length) {
-        return connect(p, name, btn).then(function (ok) {
-          if (ok) return ensureNodeLocChain().catch(function () { /* 切链失败留手动按钮 */ });
-        });
-      }
-      if (remembered) {
-        return connect(p, name, btn).then(function (ok) {
-          if (ok) return ensureNodeLocChain().catch(function () {});
-        });
-      }
-    }).catch(function () { /* 静默检查失败就等手动连接 */ });
-  }
-
   document.getElementById('switchBtn').addEventListener('click', function () {
     var btn = this;
     btn.disabled = true;
-    walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }])
-      .catch(function (err) {
-        if (err && (err.code === 4902 || /not added|unrecognized/i.test(err.message || ''))) {
-          return walletRequest('wallet_addEthereumChain', [CHAIN_PARAMS]).then(function () {
-            return walletRequest('wallet_switchEthereumChain', [{ chainId: CHAIN_ID_HEX }]);
-          });
-        }
-        throw err;
-      })
+    ensureNodeLocChain()
       .then(function () { toast('已切换到 NodeLoc 网络。', 'ok'); return refreshAccount(); })
       .catch(function (err) {
         if (err && err.code === 4001) toast('你取消了切换。', 'warn');
@@ -777,6 +980,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
 
   // ---------- 域名查询与操作 ----------
   var currentLabel = null;
+  var focusEditor = false;
   var labelInput = document.getElementById('labelInput');
   var queryResult = document.getElementById('queryResult');
 
@@ -800,9 +1004,397 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   }
   function isMine(addr) { return account && addr && addr.toLowerCase() === account; }
 
+  // The deployed registrar has no enumeration API. Use indexed incoming events
+  // as candidates only, then resolve each name again for the current owner.
+  var myList = document.getElementById('my-list');
+  var myStatus = document.getElementById('my-status');
+  var myRefresh = document.getElementById('my-refresh');
+  var myEarlier = document.getElementById('my-earlier');
+  var olderBlock = null;
+  var myConnect = document.getElementById('my-connect');
+  var myRevision = 0;
+  var owned = new Set();
+  var registeredTopic = '0x' + keccakHex(utf8('LocRegistered(string,address,uint256,uint64)'));
+  var claimedTopic = '0x' + keccakHex(utf8('IdentityClaimed(string,address)'));
+  var transferTopic = '0x' + keccakHex(utf8('Transferred(bool,string,address,address)'));
+
+  function eventDomain(log, receiver) {
+    if (!log || log.removed || !Array.isArray(log.topics) || typeof log.data !== 'string' ||
+        String(log.address).toLowerCase() !== CONTRACT) return null;
+    var type = log.topics[0];
+    var transfer = type === transferTopic;
+    if (!transfer && type !== registeredTopic && type !== claimedTopic) return null;
+    if (String(log.topics[transfer ? 2 : 1]).toLowerCase() !== receiver) return null;
+    var hex = log.data.slice(2);
+    if (!/^0x[0-9a-f]+$/i.test(log.data) || hex.length % 64 || hex.length > 320) return null;
+    function numberAt(i) { return parseInt(hex.slice(i * 64, i * 64 + 64), 16); }
+    var offset = numberAt(transfer ? 1 : 0);
+    if (offset !== (transfer ? 64 : type === registeredTopic ? 96 : 32)) return null;
+    if (transfer && ![0, 1].includes(numberAt(0))) return null;
+    var size = numberAt(offset / 32);
+    var start = (offset + 32) * 2;
+    if (!(size >= 3 && size <= 32) || start + size * 2 > hex.length) return null;
+    var label = new TextDecoder().decode(hexToBytes(hex.slice(start, start + size * 2)));
+    if (validateLabel(label)) return null;
+    return label + (type === claimedTopic || (transfer && numberAt(0) === 1) ? '.nodeloc' : '.loc');
+  }
+
+  function gatewayUrl(domain) {
+    return 'https://' + domain.replace(/\.nodeloc$/, '_nl.nloc.cc').replace(/\.loc$/, '.nloc.cc') + '/';
+  }
+
+  var domainInfo = new Map();
+  var myBalance = document.getElementById('my-balance');
+  function cover(name, edition) {
+    // Stable artwork, derived only from the name, no remote image requests.
+    var seed = parseInt(keccakHex(utf8(name)).slice(0,8),16);
+    var hue = 145 + seed % 150;
+    var cx = 211 + seed % 72, cy = 10 + (seed >>> 8) % 48;
+    var art = '<svg aria-hidden="true" viewBox="0 0 320 145" preserveAspectRatio="xMidYMid slice">' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="24" fill="hsl(' + (hue+35) + ' 87% 80%)"/>';
+    for (var i=0; i<17; i++) {
+      var y = 61 + i*4;
+      art += '<path d="M-5 ' + (y+8) + ' Q75 ' + (y-38+i) + ' 155 ' + y +
+        ' T330 ' + (y-28-i) + '" stroke="hsl(' + (hue+i*2) + ' 78% 73%)" stroke-opacity="' +
+        (0.6-i/35) + '" fill="none" stroke-width="1.3"/>';
+    }
+    return '<div class="cover" style="--tone:'+hue+'">'+art+'</svg><span class="edition">'+edition+
+      '</span><strong>'+esc(name)+'</strong></div>';
+  }
+  function showOwned() {
+    var soon = 0, unknown = false;
+    var names = Array.from(owned).sort(function (a,b) {
+      return ((domainInfo.get(a) || {}).expiry || Infinity) - ((domainInfo.get(b) || {}).expiry || Infinity) ||
+        a.localeCompare(b);
+    });
+    myList.innerHTML = names.map(function (name) {
+      var data = domainInfo.get(name) || {};
+      var expires = data.expiry;
+      var due = expires && expires <= Date.now()/1000 + 30*86400;
+      if (due) soon++;
+      if (!expires && name.endsWith('.loc')) unknown = true;
+      var duration = name.endsWith('.nodeloc') ? '永久有效' :
+        expires ? fmtTime(expires).slice(0,10) + ' 到期' : '到期时间待读取';
+      var visit = '<a href="' + gatewayUrl(name) + '" target="_blank" rel="noopener noreferrer">访问网关 ↗</a>';
+      var manage = '<button type="button" data-manage="' + name + '" aria-label="管理 ' + name + ' 并设置跳转">管理 · 设置跳转 →</button>';
+      var migrate = '';
+      if (data.deposited) manage = '<button class="resume" data-move="'+name+'">继续迁移 / 取回</button>';
+      else if (data.id) migrate = '<button class="secondary" data-move="'+name+'">转回旧版</button>';
+      else if (NFT && data.receiver) migrate = '<button class="secondary" data-move="'+name+'">' +
+        (data.receiver === ZERO ? '迁移 NFT' : '继续迁移') + '</button>';
+      if (!personal) return '<li><div><strong>'+name+'</strong>'+visit+'</div>'+manage+'</li>';
+      var edition = data.id ? 'ERC-721 / #' + data.id : data.deposited ? '迁移中' : 'NODELOC / V1';
+      return '<li>' + cover(name, edition) + '<div class="domain-body">' +
+        '<div class="domain-meta"><span class="' + (due?'warn':'') + '">' + duration + '</span><span>' +
+        (data.record == null ? '跳转待读取' : data.record ? '已设置跳转' : '未设置跳转') + '</span></div>' +
+        '<div class="domain-actions">'+manage+migrate+visit+'</div></div></li>';
+    }).join('');
+    document.getElementById('my-count').textContent = account ? names.length : '—';
+    document.getElementById('my-soon').textContent = account && !unknown ? soon : '—';
+  }
+
+  function rememberHolder(domain, state) {
+    if (isMine(state.holder) || (account && state.deposited)) {
+      owned.add(domain);
+      domainInfo.set(domain,state);
+    } else {
+      owned.delete(domain);
+      domainInfo.delete(domain);
+    }
+  }
+
+
+  // No URL, local storage entry or wallet can supply the NFT contract address.
+  // Leave NFT empty until this chain's deployment has been reviewed.
+  async function nftCall(sig, types, values) {
+    return rpc('eth_call', [{to: NFT, data: callData(sig, types, values)}, 'latest']);
+  }
+  var verifiedNFT;
+  async function checkNFT() {
+    if (!/^0x[0-9a-f]{40}$/i.test(NFT) || NFT.toLowerCase() === ZERO) throw new Error('尚未启用 NFT 迁移。');
+    if (!verifiedNFT) {
+      verifiedNFT = Promise.all([rpc('eth_chainId', []), nftCall('registrar()', [], []), nftCall('resolver()', [], [])])
+        .then(function (v) {
+          if (Number(v[0]) !== CHAIN_ID || decodeAddress(v[1]) !== CONTRACT || decodeAddress(v[2]) !== RESOLVER)
+            throw new Error('NFT 合约、旧合约或网络不匹配，已停止迁移。');
+        }).catch(function (err) { verifiedNFT = null; throw err; });
+    }
+    await verifiedNFT;
+  }
+  function nameParts(domain) {
+    return [domain.endsWith('.loc') ? 1 : 0, normalizeLabel(domain)];
+  }
+  async function ownership(domain, who) {
+    var args = nameParts(domain);
+    if (!NFT) {
+      var holder = await ethCall(args[0] ? 'resolveLoc(string)' : 'resolveIdentity(string)', ['string'], [args[1]]);
+      return {holder:decodeAddress(holder),id:0n,deposited:false};
+    }
+    await checkNFT();
+    var data = await nftCall('inspect(uint8,string,address)', ['uint8','string','address'], args.concat(who || ZERO));
+    if (!/^0x[0-9a-f]{256}$/i.test(data)) throw new Error('无法确认域名的迁移状态。');
+    return {
+      holder:decodeAddress(data.slice(2,66)), id:BigInt('0x'+data.slice(66,130)),
+      receiver:decodeAddress(data.slice(130,194)), deposited:BigInt('0x'+data.slice(194)) === 1n
+    };
+  }
+
+  async function addNFTs(owner, candidates, revision) {
+    await checkNFT();
+    var count = Number(await nftCall('balanceOf(address)', ['address'], [owner]));
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error('NFT 数量异常');
+    for (var i=0; i<count && revision === myRevision; i+=4) {
+      await Promise.all(Array.from({length:Math.min(4,count-i)}, async function (_,j) {
+        var name = decodeString(await nftCall('ownedName(address,uint256)', ['address','uint256'], [owner,i+j]));
+        if (/\.(loc|nodeloc)$/.test(name) && !validateLabel(normalizeLabel(name))) candidates.add(name);
+      }));
+    }
+  }
+
+  var move = document.getElementById('move');
+  var moveNext = document.getElementById('move-next');
+  var moveBack = document.getElementById('move-back');
+  var moveNote = document.getElementById('move-note');
+  var moveState, moving = false;
+  var prompted = new Set();
+  function closeMove() {
+    if (move.open) move.close();
+    moveState = null;
+  }
+  function offerMigration() {
+    if (!personal || !account || !NFT || moving || move.open || currentLabel || document.hidden) return;
+    var legacy = Array.from(owned).filter(function (d) {
+      var info = domainInfo.get(d);
+      return info && !info.id && info.receiver;
+    });
+    var domain = legacy.find(function (d) { return domainInfo.get(d).deposited; }) ||
+      legacy.find(function (d) { return domainInfo.get(d).receiver !== ZERO; }) || legacy[0];
+    var key = 'nloc-offer-' + NFT + '-' + keccakHex(utf8(account));
+    if (!domain || prompted.has(key)) return;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); } catch (e) {}
+    prompted.add(key);
+    displayMove(domain);
+  }
+  function displayMove(domain) {
+    var data = domainInfo.get(domain);
+    if (!data || !NFT || moving || !account) return;
+    var step = data.id ? 4 : data.deposited ? 3 : data.receiver === ZERO ? 1 : 2;
+    moveState = {domain:domain, owner:account, wallet:provider, data:data, step:step};
+    document.getElementById('move-heading').textContent =
+      step === 4 ? '转回普通域名？' : step === 1 ? '将旧域名迁移为 NFT？' : '继续迁移域名';
+    document.getElementById('move-name').textContent = domain;
+    document.getElementById('move-steps').hidden = step === 4;
+    move.querySelectorAll('li').forEach(function (li,i) {
+      if (i+1 === step) li.setAttribute('aria-current','step');
+      else li.removeAttribute('aria-current');
+    });
+    document.getElementById('move-warning').textContent = step === 4 ?
+      '此操作会销毁 NFT，清除跳转，把旧域名交回当前钱包。到期时间不变。' :
+      '迁移可选，每步需在钱包确认并支付网络手续费。转入后跳转暂时失效，铸造时恢复你设置的链接。转让 NFT 会同时转让域名并清除跳转。' +
+      (domain.endsWith('.loc') ? '迁移不延长有效期，' + (step === 3 ? '请在到期前铸造或取回。' : '临近到期请先续费。') : '');
+    document.getElementById('move-address').textContent =
+      '当前账户 ' + account + '\nNFT 合约 ' + NFT + (step === 1 ? '' : '\n专属接收合约 ' + data.receiver);
+    moveNext.textContent = ['','创建专属接收合约','确认转入域名','铸造 NFT','销毁并转回'][step];
+    moveNext.disabled = moveBack.disabled = false;
+    moveBack.hidden = step !== 3;
+    document.getElementById('move-cancel').textContent = step === 1 ? '暂不迁移' : '关闭';
+    moveNote.textContent = step === 3 ? '旧域名已转入。铸造前仍可取回。' :
+      step === 2 ? '请核对接收地址。不要把域名直接转给 NFT 合约。' : '';
+    if (!move.open) move.showModal();
+  }
+
+  async function moveDomain(recover) {
+    var s = moveState;
+    if (!s || moving || (recover && s.step !== 3)) return;
+    var args = nameParts(s.domain);
+    var method = ['','prepare','transfer','finalize','unwrap'][s.step];
+    var destination = NFT, types = ['uint8','string'], values = args;
+    var signature = method + '(uint8,string)';
+    var hash, success = false;
+    moving = moveNext.disabled = moveBack.disabled = true;
+    try {
+      var latest = await ownership(s.domain,s.owner);
+      if (latest.holder !== s.data.holder || latest.id !== s.data.id ||
+          latest.receiver !== s.data.receiver || latest.deposited !== s.data.deposited ||
+          (!latest.deposited && latest.holder !== s.owner)) throw new Error('域名状态变化，请关闭后刷新。');
+      if (recover) signature = 'recover(uint8,string)';
+      if (s.step === 2) {
+        var control = await rpc('eth_call', [{to:latest.receiver,data:callData('controller()',[],[])},'latest']);
+        if (decodeAddress(control) !== NFT.toLowerCase()) throw new Error('专属合约核验失败，已停止转入。');
+        destination = CONTRACT;
+        signature = args[0] ? 'transferLoc(string,address)' : 'transferIdentity(string,address)';
+        types = ['string','address'];
+        values = [args[1],latest.receiver];
+      } else if (s.step === 4) {
+        signature = 'unwrap(uint256)';
+        types = ['uint256']; values = [latest.id];
+      }
+      await ensureReady();
+      if (s.step === 2) {
+        // Match the public RPC result against the wallet's view of this depositor's receiver.
+        var proof = await requestVia(s.wallet,'eth_call', [{to:NFT,
+          data:callData('inspect(uint8,string,address)', ['uint8','string','address'], args.concat(s.owner))},'latest']);
+        if (!/^0x[0-9a-f]{256}$/i.test(proof) || decodeAddress(proof.slice(2,66)) !== s.owner ||
+            decodeAddress(proof.slice(130,194)) !== latest.receiver || latest.receiver === ZERO)
+          throw new Error('钱包与页面的接收地址不一致，已停止转入。请稍后刷新。');
+        await ensureReady();
+      }
+      if (s !== moveState || s.wallet !== provider || s.owner !== account || !move.open)
+        throw new Error('账户或页面已切换。');
+      moveNote.textContent = '请在钱包中核对并确认本次交易。';
+      hash = await walletRequest('eth_sendTransaction', [{from:s.owner,to:destination,value:'0x0',
+        data:callData(signature,types,values)}]);
+      if (!/^0x[0-9a-f]{64}$/i.test(hash)) throw new Error('钱包未返回有效交易哈希。');
+      var txLink = '<a target="_blank" rel="noopener" href="'+EXPLORER+'/tx/'+hash+'">查看交易 ↗</a>';
+      if (moveState === s) moveNote.innerHTML = '正在等待链上确认。' + txLink;
+      var receipt = await waitReceipt(hash);
+      if (!receipt || !['0x0','0x1'].includes(receipt.status)) {
+        var note = '状态待确认，请核对交易后再刷新，避免重复提交。' + txLink;
+        if (moveState === s && move.open) moveNote.innerHTML = note;
+        else toast(note,'warn');
+        return;
+      }
+      if (receipt.status === '0x0') { hash = null; throw new Error('交易回滚，请刷新域名状态后重试。'); }
+      success = true;
+      if (s.owner !== account || s.wallet !== provider) return;
+      if (currentLabel && normalizeLabel(currentLabel) === args[1]) query(s.domain);
+      await loadOwned();
+      if (moveState !== s || !move.open) return;
+      var result = domainInfo.get(s.domain);
+      if (s.step < 3 && result && (s.step === 1 ? result.receiver !== ZERO : result.deposited)) {
+        moving = false;
+        displayMove(s.domain);
+      } else {
+        closeMove();
+        toast('交易已确认。' + esc(s.domain) + ' · ' + txLink,'ok');
+      }
+    } catch (err) {
+      var message = err.code === 4001 ? '已取消本次操作，可稍后继续。' : err.message || '操作失败';
+      if (moveState === s) moveNote.textContent = message;
+    } finally {
+      moving = false;
+      if (moveState === s && !hash && !success) moveNext.disabled = moveBack.disabled = false;
+    }
+  }
+  moveNext.addEventListener('click',function () { moveDomain(false); });
+  moveBack.addEventListener('click',function () { moveDomain(true); });
+  document.getElementById('move-cancel').addEventListener('click',closeMove);
+  move.addEventListener('cancel',closeMove);
+
+
+
+  async function loadOwned(earlier) {
+    var owner = account;
+    var revision = ++myRevision;
+    var cursor = earlier && myList.dataset.wallet === owner ? olderBlock : null;
+    olderBlock = null;
+    myEarlier.hidden = true;
+    myRefresh.hidden = !owner;
+    myConnect.hidden = !!owner;
+    if (myList.dataset.wallet !== (owner || '')) {
+      myList.dataset.wallet = owner || '';
+      owned.clear();
+      domainInfo.clear();
+      myBalance.textContent = '—';
+      showOwned();
+    }
+    if (!owner) {
+      myStatus.textContent = '连接购买时的钱包，直接设置跳转、续费或转让。';
+      return;
+    }
+    myRefresh.disabled = true;
+    myStatus.textContent = '正在查找 ' + shortAddr(owner) + ' 的域名…';
+    var receiver = '0x' + owner.slice(2).padStart(64, '0');
+    var candidates = new Set(owned);
+    var partial = false;
+    try {
+      var latest = cursor === null ? Number(await rpc('eth_blockNumber', [])) : cursor;
+      if (revision !== myRevision) return;
+      if (!Number.isSafeInteger(latest) || latest < 0) throw new Error('height');
+      // Bound requests on networks with range restrictions. The two filters
+      // cover initial acquisition and incoming transfers, respectively.
+      var end = latest, step = 10000;
+      for (var page = 0; end >= 0 && page < 10; page++) {
+        var start = Math.max(0, end - step + 1);
+        var filter = {address: CONTRACT, fromBlock: '0x'+start.toString(16), toBlock: '0x'+end.toString(16)};
+        var batch;
+        try {
+          batch = await Promise.all([[[claimedTopic, registeredTopic], receiver], [transferTopic, null, receiver]]
+            .map(function (topics) { return rpc('eth_getLogs', [Object.assign({topics: topics}, filter)]); }));
+        } catch (err) {
+          if (step > 1000 && /range|blocks|limit|too many/i.test(err.message)) { step = 1000; continue; }
+          throw err;
+        }
+        if (revision !== myRevision) return;
+        batch.forEach(function (logs) {
+          logs.forEach(function (log) {
+            var domain = eventDomain(log, receiver);
+            if (domain) candidates.add(domain);
+          });
+        });
+        end = start - 1;
+      }
+      partial = end >= 0;
+      if (partial && revision === myRevision) olderBlock = end;
+    } catch (e) { partial = true; }
+    if (NFT && revision === myRevision) {
+      try { await addNFTs(owner, candidates, revision); } catch (e) { partial = true; }
+    }
+    // Include direct lookups and newly confirmed purchases during the scan.
+    if (revision !== myRevision) return;
+    owned.forEach(function (name) { candidates.add(name); });
+    var names = Array.from(candidates);
+    for (var i = 0; i < names.length; i += 4) {
+      if (revision !== myRevision) return;
+      await Promise.all(names.slice(i, i+4).map(async function (domain) {
+        try {
+          var state = await ownership(domain,owner);
+          if (revision !== myRevision) return;
+          if (personal && (state.holder === owner || state.deposited)) {
+            var parts = nameParts(domain);
+            var extras = await Promise.all([
+              resolverCall('getRecord(uint8,string)', ['uint8','string'], parts),
+              parts[0] ? ethCall('locExpiry(string)', ['string'], [parts[1]]).catch(function () { return null; }) : null
+            ]);
+            state.record = extras[0];
+            state.expiry = Number(extras[1]);
+          }
+          if (revision === myRevision) rememberHolder(domain, state);
+        } catch (e) { partial = true; }
+      }));
+    }
+    if (revision !== myRevision) return;
+    showOwned();
+    myRefresh.disabled = false;
+    myEarlier.hidden = olderBlock === null;
+    offerMigration();
+    myStatus.textContent = shortAddr(owner) + ' · ' + (partial ?
+      (olderBlock !== null ? '还有更早的记录可查询，也可直接输入完整域名。' : '列表可能不完整，可在下方输入完整域名管理。') :
+      owned.size ? '选中域名即可设置跳转、续费或转让。' : '暂未找到有效域名，可在下方查询或切换钱包。');
+  }
+
+  function openWalletPanel() {
+    if (!provider && walletOptions.length === 1 && !connecting) {
+      walletOptions[0].btn.click();
+      return;
+    }
+    document.getElementById('wallet-panel').scrollIntoView({block:'center'});
+    var first = document.querySelector('#wallet-panel button:not(.hidden):not(:disabled), #deeplinks:not(.hidden) a');
+    if (first && first.getClientRects().length) first.focus({preventScroll:true});
+  }
+  myConnect.addEventListener('click', openWalletPanel);
+  myRefresh.addEventListener('click', function () { loadOwned(); refreshAccount(); });
+  myEarlier.addEventListener('click', function () { loadOwned(true); });
+  myList.addEventListener('click', function (e) {
+    if (e.target.dataset.move) { displayMove(e.target.dataset.move); return; }
+    var name = e.target.dataset.manage;
+    if (name && owned.has(name)) query(name, true);
+  });
+
   // Discard stale responses when a second search or account change wins the race.
   var queryRevision = 0;
-  function query(rawLabel) {
+  function query(rawLabel, editNow) {
+    focusEditor = !!editNow;
     var revision = ++queryRevision;
     currentLabel = null;
     updateWalletLinks('');
@@ -810,14 +1402,16 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     var label = normalizeLabel(rawLabel);
     var err = validateLabel(label);
     if (err) { queryResult.innerHTML = '<div class="status err">' + esc(err) + '</div>'; return; }
-    currentLabel = label;
-    updateWalletLinks(label);
+    var suffix = /\.(loc|nodeloc)$/.exec(String(rawLabel).trim().toLowerCase());
+    currentLabel = label + (suffix ? suffix[0] : '');
+    updateWalletLinks(currentLabel);
+    try { history.replaceState(null, '', domainQuery(currentLabel)); } catch (e) {}
     queryResult.setAttribute('aria-busy', 'true');
-    labelInput.value = label;
+    labelInput.value = currentLabel;
     queryResult.innerHTML = '<div class="status">查询中…</div>';
     Promise.all([
-      ethCall('resolveIdentity(string)', ['string'], [label]),
-      ethCall('resolveLoc(string)', ['string'], [label]),
+      ownership(label+'.nodeloc', account),
+      ownership(label+'.loc', account),
       ethCall('locExpiry(string)', ['string'], [label]),
       ethCall('priceOf(string)', ['string'], [label]),
       resolverCall('getRecord(uint8,string)', ['uint8', 'string'], [0, label]),
@@ -825,8 +1419,18 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     ]).then(function (res) {
       if (revision !== queryRevision) return;
       queryResult.setAttribute('aria-busy', 'false');
-      renderResult(label, decodeAddress(res[0]), decodeAddress(res[1]),
+      renderResult(label, res[0], res[1],
         decodeUint(res[2]), decodeUint(res[3]), res[4], res[5]);
+      if (focusEditor) {
+        var editor = currentLabel.endsWith('.loc') ? document.getElementById('recordLocUrl') :
+          currentLabel.endsWith('.nodeloc') ? document.getElementById('recordIdUrl') :
+          queryResult.querySelector('.managed input[id^="record"]');
+        if (editor) {
+          focusEditor = false;
+          editor.scrollIntoView({block:'center'});
+          editor.focus({preventScroll:true});
+        }
+      }
     }).catch(function (e) {
       if (revision !== queryRevision) return;
       queryResult.setAttribute('aria-busy', 'false');
@@ -836,7 +1440,7 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
 
   function holderHtml(holder) {
     return '<span class="mono"><a href="' + EXPLORER + '/address/' + holder + '" target="_blank" rel="noopener">' +
-      esc(holder) + '</a></span>' + (isMine(holder) ? '<span class="tag mine">你持有</span>' : '');
+      esc(holder) + '</a></span>';
   }
 
   function validHome(url) {
@@ -847,38 +1451,152 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     } catch (e) { return false; }
   }
 
-  function recordHtml(label, ns, holder, record) {
-    if (record === null) return '<p class="warn">读取主页链接失败，重新查询后再编辑。</p>';
-    var host = label + (ns === 0 ? '_nl.nloc.cc' : '.nloc.cc');
-    var html = '';
-    if (record && !validHome(record)) {
-      html += '<p class="warn">当前主页地址格式不受网关支持。</p>';
-    } else if (record) {
-      html += '<div class="status">主页链接：<a href="' + esc(record) + '" target="_blank" rel="noopener noreferrer">' +
-        esc(record) + '</a><br>访问 <span class="mono">' + esc(host) + '</span> 会跳转到该网址。</div>';
-    } else if (holder !== ZERO) {
-      html += '<div class="status">尚未设置主页链接，访问 <span class="mono">' + esc(host) + '</span> 显示域名状态页。</div>';
+  // The live resolver accepts HTTP(S) strings up to 512 bytes. Always show the
+  // exact gateway URL that will be stored before asking the wallet to sign.
+  function targetUrl(raw, domain) {
+    var url = raw.trim();
+    if (!url) throw new Error('请先填写跳转地址。');
+    if (/[\u0000-\u001f\u007f\\]/.test(url)) throw new Error('网址不能包含控制字符或反斜杠。');
+    var web3 = /^(ipfs|ipns|ar):\/\/([^/?#]+)(.*)$/i.exec(url);
+    if (web3) {
+      var scheme = web3[1].toLowerCase(), key = web3[2], path = web3[3];
+      var cid = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|[bB][a-zA-Z2-7]{20,120}|z[1-9A-HJ-NP-Za-km-z]{20,120})$/;
+      if (scheme === 'ipfs' && !cid.test(key)) throw new Error('请检查 IPFS 内容标识符（CID）。');
+      if (scheme === 'ipns' && !cid.test(key) && !/^k[a-z0-9]{20,120}$/i.test(key) &&
+          !/^12D3KooW[1-9A-HJ-NP-Za-km-z]{44}$/.test(key) &&
+          !(key.length <= 253 && key.includes('.') && key.split('.').every(function (part) {
+            return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(part);
+          }))) throw new Error('请检查 IPNS 名称或 DNSLink 域名。');
+      if (scheme === 'ar' && !/^[a-zA-Z0-9_-]{43}$/.test(key)) throw new Error('Arweave 交易 ID 应为 43 位。');
+      if (path.split(/[?#]/)[0].split('/').some(function (segment) {
+        return /^\.{1,2}$/.test(segment.replace(/%2e/ig, '.')) || /%2f|%5c/i.test(segment);
+      })) throw new Error('请使用内容根目录下的有效路径。');
+      url = (scheme === 'ar' ? 'https://arweave.net/' : 'https://dweb.link/'+scheme+'/') + key + path;
     }
-    if (isMine(holder)) {
-      if (!RESOLVER) {
-        html += '<p class="small">解析合约部署中，稍后可在此设置主页链接。</p>';
-      } else {
-        var idp = ns === 0 ? 'Id' : 'Loc';
-        html += '<div class="row"><input id="record' + idp + 'Url" aria-label="主页链接，留空清除" placeholder="主页链接 https://…（留空清除）" ' +
-          'value="' + esc(record || '') + '" autocomplete="off" spellcheck="false">' +
-          '<button id="record' + idp + 'Btn">设置主页链接</button></div>';
-      }
-    }
-    return html;
+    if (!/^https?:\/\/[^/?#\s]/i.test(url)) throw new Error('请输入以 https://、http://、ipfs://、ipns:// 或 ar:// 开头的地址。');
+    var parsed;
+    try { parsed = new URL(url); } catch (e) { throw new Error('请检查网址的域名和端口。'); }
+    if (parsed.username || parsed.password || url.split('/')[2].includes('@')) throw new Error('网址中不能包含账号密码。');
+    var host = parsed.hostname.replace(/\.$/, '');
+    if ([domain, new URL(gatewayUrl(domain)).hostname, domain+'.lezi.chat'].includes(host)) throw new Error('跳转目标不能是域名自身。');
+    var target = parsed.href.replace(/[<>"{}|^\x60]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
+    if (!validHome(target)) throw new Error('该地址无法在网关中打开。');
+    if (utf8(target).length > 512) throw new Error('转换后的地址超过 512 字节，请缩短链接。');
+    return target;
   }
 
-  function renderResult(label, idHolder, locHolder, locExpiry, price, idRecord, locRecord) {
+  function recordHtml(label, ns, holder, record) {
+    var domain = label + (ns === 0 ? '.nodeloc' : '.loc');
+    var gateway = gatewayUrl(domain);
+    var id = ns === 0 ? 'Id' : 'Loc';
+    var html = '<div class="record-tools"><div class="gateway-url"><a href="' + gateway +
+      '" target="_blank" rel="noopener noreferrer">' + gateway.slice(8, -1) +
+      ' ↗</a><button type="button" data-copy-gateway="' + gateway + '">复制网关</button></div>';
+    if (record === null) {
+      html += '<p class="warn">暂时读不到当前跳转，保存会覆盖原记录。</p>';
+    } else if (record && validHome(record)) {
+      html += '<p class="small">已指向 <a href="' + esc(record) + '" target="_blank" rel="noopener noreferrer">' + esc(record) + '</a></p>';
+    } else {
+      html += '<p class="small">' + (record ? '当前地址格式无效，请更换。' : '尚未设置跳转，访问网关将看到域名状态页。') + '</p>';
+    }
+    var info = domainInfo.get(domain);
+    if (info && info.deposited) {
+      html += '<button class="primary" data-move="'+domain+'">继续迁移 / 取回域名</button>';
+    } else if (isMine(holder)) {
+      html += '<label class="edit-label" for="record' + id + 'Url">设置跳转</label>' +
+        '<input id="record' + id + 'Url" value="' + esc(record || '') + '" placeholder="https://example.com 或 ipfs://…" ' +
+        'spellcheck="false" autocomplete="off" inputmode="url" autocapitalize="none" aria-describedby="record' + id + 'Hint">' +
+        '<div class="small target-hint" id="record' + id + 'Hint" role="status"></div>' +
+        '<div class="edit-actions"><button class="primary" id="record' + id + 'Btn">保存跳转</button>' +
+        (record ? '<button id="record' + id + 'Clear">清除跳转</button>' : '') + '</div>' +
+        '<p class="small">支持 HTTP(S)、IPFS、IPNS 和 Arweave。保存需支付网络手续费，地址会公开上链。</p>';
+    } else {
+      html += account ? '<p class="warn">请在钱包中切换到持有地址 ' + esc(shortAddr(holder)) + ' 后设置跳转。</p>'
+        : '<button type="button" class="primary" data-connect>连接钱包设置跳转</button>';
+    }
+    return html + '</div>';
+  }
+
+  function bindRecord(ns, label, previous) {
+    var id = ns === 0 ? 'Id' : 'Loc';
+    var domain = label + (ns === 0 ? '.nodeloc' : '.loc');
+    var input = document.getElementById('record' + id + 'Url');
+    if (!input) return;
+    var save = document.getElementById('record' + id + 'Btn');
+    var clear = document.getElementById('record' + id + 'Clear');
+    var hint = document.getElementById('record' + id + 'Hint');
+    function preview() {
+      var target;
+      try {
+        target = targetUrl(input.value, domain);
+        hint.textContent = '将写入 ' + target;
+        hint.className = 'small target-hint ok';
+      } catch (e) {
+        hint.textContent = input.value.trim() ? e.message : '粘贴网站地址或 Web3 链接，即可预览最终地址。';
+        hint.className = 'small target-hint' + (input.value.trim() ? ' warn' : '');
+      }
+      save.disabled = !target || target === previous || pendingRecords.has(domain);
+      if (clear) clear.disabled = pendingRecords.has(domain);
+      return target;
+    }
+    input.addEventListener('input', preview);
+    preview();
+    save.addEventListener('click', function () {
+      var target = preview();
+      if (!target || save.disabled) return;
+      if (previous === null && !window.confirm('未能读取旧地址。确认覆盖 ' + domain + ' 的跳转记录？')) return;
+      saveRecord(target, save);
+    });
+    if (clear) clear.addEventListener('click', function () {
+      if (window.confirm('确认清除 ' + domain + ' 的跳转？清除后网关会显示域名状态页。')) saveRecord('', clear);
+    });
+    function saveRecord(url, btn) {
+      if (pendingRecords.has(domain)) return;
+      var info = domainInfo.get(domain);
+      if (!info || !isMine(info.holder)) {
+        toast('持有人已变化，请刷新后重试。', 'warn');
+        return;
+      }
+      pendingRecords.add(domain);
+      preview();
+      input.disabled = true;
+      sendTx('setRecord(uint8,string,string)', ['uint8', 'string', 'string'], [ns, label, url], 0,
+        (url ? '设置 ' : '清除 ') + domain + ' 跳转', btn, info.id ? NFT : RESOLVER).finally(function () {
+          pendingRecords.delete(domain);
+          input.disabled = false;
+          preview();
+          var current = document.getElementById(input.id);
+          if (current && current !== input) current.dispatchEvent(new Event('input'));
+        });
+    }
+  }
+
+  var pendingRecords = new Set();
+  queryResult.addEventListener('click', function (event) {
+    var button = event.target;
+    if (button.dataset.move) displayMove(button.dataset.move);
+    if (button.hasAttribute('data-connect')) {
+      focusEditor = true;
+      openWalletPanel();
+    }
+    if (button.dataset.copyGateway) copyText(button.dataset.copyGateway, button);
+  });
+
+  function renderResult(label, idState, locState, locExpiry, price, idRecord, locRecord) {
+    var idHolder = idState.holder, locHolder = locState.holder;
+    idState.record = idRecord;
+    locState.record = locRecord;
+    locState.expiry = Number(locExpiry);
     var now = Math.floor(Date.now() / 1000);
     var locExpired = locExpiry > 0n && Number(locExpiry) <= now;
     var html = '';
 
+    var idMine = isMine(idHolder), locMine = isMine(locHolder);
+    rememberHolder(label + '.nodeloc', idState);
+    rememberHolder(label + '.loc', locState);
+    showOwned();
     // .nodeloc 身份名
-    html += '<section class="result-card"><h3>' + esc(label) + '.nodeloc' +
+    html += '<section class="result-card' + (idMine ? ' managed' : '') + '"><h3>' + esc(label) + '.nodeloc' +
       (idHolder === ZERO ? '<span class="tag free">未认领</span>' :
         isMine(idHolder) ? '<span class="tag mine">你持有</span>' : '<span class="tag taken">已认领</span>') + '</h3>';
     if (idHolder === ZERO) {
@@ -898,7 +1616,8 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     }
 
     // .loc 抢注名
-    html += '</section><section class="result-card"><h3>' + esc(label) + '.loc' +
+    var identityCard = html + '</section>';
+    html = '<section class="result-card' + (locMine ? ' managed' : '') + '"><h3>' + esc(label) + '.loc' +
       (locHolder === ZERO ? '<span class="tag free">可注册</span>' :
         isMine(locHolder) ? '<span class="tag mine">你持有</span>' : '<span class="tag taken">已注册</span>') + '</h3>';
     if (locHolder === ZERO) {
@@ -915,14 +1634,18 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
           '<button id="transferLocBtn">转让</button></div>';
       }
     }
-    queryResult.innerHTML = html + '</section>';
+    var locCard = html + '</section>';
+    var locFirst = currentLabel.endsWith('.loc') ||
+      (!currentLabel.endsWith('.nodeloc') && (locMine || (!idMine && locHolder !== ZERO)));
+    if (personal && currentLabel.includes('.')) queryResult.innerHTML = locFirst ? locCard : identityCard;
+    else queryResult.innerHTML = locFirst ? locCard + identityCard : identityCard + locCard;
 
     var b;
     if ((b = document.getElementById('registerBtn'))) b.addEventListener('click', function () {
       sendTx('registerLoc(string)', ['string'], [label], price, '抢注 ' + label + '.loc', this);
     });
     if ((b = document.getElementById('renewBtn'))) b.addEventListener('click', function () {
-      sendTx('renewLoc(string)', ['string'], [label], price, '续费 ' + label + '.loc', this);
+      sendTx('renewLoc(string)', ['string'], [label], price, '续费 ' + label + '.loc', this, locState.id ? NFT : CONTRACT);
     });
     if ((b = document.getElementById('claimBtn'))) b.addEventListener('click', function () {
       claimWithVoucher(label, this);
@@ -936,12 +1659,8 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     if ((b = document.getElementById('transferLocBtn'))) b.addEventListener('click', function () {
       transfer('transferLoc(string,address)', label, 'transferLocTo', label + '.loc', this);
     });
-    if ((b = document.getElementById('recordIdBtn'))) b.addEventListener('click', function () {
-      setRecord(0, label, 'recordIdUrl', this);
-    });
-    if ((b = document.getElementById('recordLocBtn'))) b.addEventListener('click', function () {
-      setRecord(1, label, 'recordLocUrl', this);
-    });
+    bindRecord(0, label, idRecord);
+    bindRecord(1, label, locRecord);
   }
 
   document.getElementById('queryBtn').addEventListener('click', function () { query(labelInput.value); });
@@ -970,7 +1689,28 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
   function sendTx(sig, types, values, valueWei, desc, btn, target) {
     var txLink;
     if (btn) btn.disabled = true;
-    ensureReady().then(function () {
+    var sender = account;
+    var source = provider;
+    var isRecord = sig === 'setRecord(uint8,string,string)';
+    var originalLabel = currentLabel;
+    return ensureReady().then(async function () {
+      if (isRecord) {
+        var ns = values[0], label = values[1];
+        var state = await ownership(label + (ns ? '.loc' : '.nodeloc'), sender);
+        if (state.holder !== sender || Boolean(state.id) !== (target === NFT)) throw new Error('当前账户已不是持有者，请重新查询。');
+        var registrar = await rpc('eth_call', [{to: RESOLVER, data: callData('registrar()', [], [])}, 'latest']);
+        if (decodeAddress(registrar) !== CONTRACT) throw new Error('解析合约未就绪或不匹配，请先核对合约地址。');
+        await ensureReady();
+        if (sender !== account || source !== provider || originalLabel !== currentLabel) throw new Error('钱包或域名已切换，请重新操作。');
+      }
+      if (NFT && target === NFT) await checkNFT();
+      if (NFT && sig.startsWith('transfer')) {
+        await checkNFT();
+        var vault = await nftCall('isVault(address)', ['address'], [values[1]]);
+        if (!/^0x0{64}$/i.test(vault)) throw new Error('请从「我的」发起迁移，不要手动转让到接收合约。');
+        await ensureReady();
+      }
+      if (sender !== account || source !== provider) throw new Error('钱包已切换，请核对后重试。');
       toast('正在请求钱包确认：' + esc(desc) + '…');
       return walletRequest('eth_sendTransaction', [{
         from: account,
@@ -983,18 +1723,35 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
         '" target="_blank" rel="noopener" class="mono">' + esc(hash) + '</a>';
       toast('已发送 ' + esc(desc) + '，正在等待确认。<br>' + txLink);
       return waitReceipt(hash);
-    }).then(function (receipt) {
+    }).then(async function (receipt) {
       if (!receipt || !['0x1', '0x0'].includes(receipt.status)) {
         toast('交易状态待确认。请核对链上结果，避免重复提交。<br>' + txLink, 'warn');
         return;
       }
       if (receipt.status === '0x1') {
-        toast(esc(desc) + ' 成功。<br>' + txLink, 'ok');
+        if (isRecord) {
+          var stored = await resolverCall('getRecord(uint8,string)', ['uint8','string'], values.slice(0, 2));
+          if (stored !== values[2]) {
+            toast('交易已打包，暂未读到预期的跳转记录。请重新查询后核对。<br>' + txLink, 'warn');
+          } else {
+            toast(esc(desc) + ' 已确认。网关缓存约 15 秒后刷新。<br>' + txLink, 'ok');
+          }
+        } else {
+          toast(esc(desc) + ' 成功。<br>' + txLink, 'ok');
+        }
       } else {
         toast(esc(desc) + ' 交易已回滚。<br>' + txLink, 'err');
       }
+      if (sender !== account || source !== provider) return;
       refreshAccount();
-      if (currentLabel) query(currentLabel);
+      if (receipt.status === '0x1') {
+        var acquired = sig === 'registerLoc(string)' || sig === 'claimIdentity(string,uint256,bytes)';
+        if (acquired || sig.startsWith('transfer') || sig.startsWith('safeTransfer')) loadOwned();
+        if (currentLabel && currentLabel === originalLabel) {
+          if (acquired) query(values[0] + (sig === 'registerLoc(string)' ? '.loc' : '.nodeloc'), true);
+          else query(currentLabel);
+        }
+      }
     }).catch(function (err) {
       if (err && (err.message === 'no wallet' || err.message === 'wrong chain')) return;
       if (err && err.code === 4001) toast('你取消了交易。', 'warn');
@@ -1015,21 +1772,18 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     });
   }
 
-  function setRecord(ns, label, inputId, btn) {
-    var url = document.getElementById(inputId).value.trim();
-    var name = label + (ns === 0 ? '.nodeloc' : '.loc');
-    if (url && !validHome(url)) {
-      toast('请输入完整的 HTTP 或 HTTPS 地址。域名和路径请先转为 ASCII 编码，且不要包含账号密码。', 'err'); return;
-    }
-    if (url.length > 512) { toast('主页链接太长，最多 512 字节。', 'err'); return; }
-    sendTx('setRecord(uint8,string,string)', ['uint8', 'string', 'string'], [ns, label, url], 0,
-      (url ? '设置 ' : '清除 ') + name + ' 主页链接', btn, RESOLVER);
-  }
-
   function transfer(sig, label, inputId, name, btn) {
     var to = document.getElementById(inputId).value.trim().toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(to)) { toast('转让地址格式不对，要 0x 开头 40 位十六进制。', 'err'); return; }
     if (to === ZERO) { toast('不能转让到零地址。', 'err'); return; }
+    var info = domainInfo.get(name);
+    if (NFT && to === NFT.toLowerCase()) { toast('请使用「我的」中的迁移入口，不能直接转给 NFT 合约。','warn'); return; }
+    if (info && info.id) {
+      if (!window.confirm('确认将 ' + name + ' 的 NFT 和域名控制权一并转给 ' + to + '？跳转将清除，转出后无法撤回。')) return;
+      sendTx('safeTransferFrom(address,address,uint256)', ['address','address','uint256'],
+        [account,to,info.id], 0, '转让 NFT ' + name, btn, NFT);
+      return;
+    }
     if (!window.confirm('确认把 ' + name + ' 转让到 ' + to + '？转出后不能撤回。')) return;
     sendTx(sig, ['string', 'address'], [label, to], 0, '转让 ' + name, btn);
   }
@@ -1151,9 +1905,11 @@ body{background:radial-gradient(ellipse 70% 530px at 70% 0,#10262166,transparent
     copyText(document.getElementById('adminOut').value, this);
   });
 
+  // Start discovery only after account state, event handlers and the domain list are initialised.
+  detect(false);
   // 支持 ?name=alice 预填查询
   var preset = new URLSearchParams(location.search).get('name');
-  if (preset) query(preset);
+  if (preset) query(preset, true);
 })();
 </script>
 </body>

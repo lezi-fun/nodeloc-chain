@@ -37,7 +37,8 @@ curl http://127.0.0.1:18081/healthz
 |---|---|---|
 | `RPC_URL` | `http://127.0.0.1:8545` | 节点 JSON-RPC 地址，建议本机节点 |
 | `REGISTRAR_ADDRESS` | 现行注册合约 | 注册合约地址 |
-| `RESOLVER_ADDRESS` | 空 | Resolver 合约地址；为空（未部署）时只显示状态页、不跳转 |
+| `RESOLVER_ADDRESS` | 见下文 | Resolver 合约地址，显式留空只显示状态页 |
+| `DOMAIN_NFT_ADDRESS` | 空 | 已核验的 NodeLocDomainNFT 部署地址，用于显示迁移后的实际持有人 |
 | `BIND` / `PORT` | `127.0.0.1` / `18081` | 监听地址与端口 |
 | `NAMES_URL` | `https://nloc.cc/names` | 状态页引导去的域名管理页 |
 | `EXPLORER_URL` | `https://explorer.nloc.cc` | 持有者地址链接的区块浏览器 |
@@ -54,7 +55,7 @@ User=nodeloc
 WorkingDirectory=/opt/nodeloc-gateway
 ExecStart=/usr/bin/python3 /opt/nodeloc-gateway/gateway.py
 Environment=RPC_URL=http://127.0.0.1:8545
-Environment=RESOLVER_ADDRESS=0x0000000000000000000000000000000000000000
+Environment=RESOLVER_ADDRESS=0x10f01e288c4bbb4937b048cdc114df23b720aa8b
 Restart=on-failure
 RestartSec=3
 
@@ -62,8 +63,11 @@ RestartSec=3
 WantedBy=multi-user.target
 ```
 
-`RESOLVER_ADDRESS` 换成 Resolver 合约的实际部署地址；未部署前
-删掉这一行即可（只显示状态页）。
+默认使用 `contracts/deployment-resolver.json` 中的注册和解析合约。自定义注册合约需要显式配置配套的解析合约。设置 `RESOLVER_ADDRESS=` 可关闭跳转。升级时请检查旧服务配置是否仍指定了空值或全零占位地址。
+
+只在服务端缓存查询结果约 15 秒。状态页携带完整域名返回管理页，便于直接设置对应后缀的跳转。IPFS、IPNS 和 Arweave 内容由域名页转换为 HTTPS 地址后上链，网关沿用普通网页的跳转逻辑。
+
+仅在启用 [ERC-721 域名迁移](../contracts/domain-nft/README.md) 时设置 `DOMAIN_NFT_ADDRESS`，与管理页使用同一地址。网关启动时核对注册及解析合约的绑定，若不一致则退出。配置生效后通过 `inspect` 查询持有人，跳转仍读取现有 Resolver。
 
 ## Caddy 通配符示例
 
