@@ -134,8 +134,8 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   };
   function edit(sel, text) {
     const el = $(sel);
-    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(el, text);
-    el.dispatchEvent(new w.Event('input', { bubbles: true }));
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, text);
+    el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   }
   root.render(<Domains key="register" personal={false} preset="lezi.loc" />);
   await until(() => $('#registerBtn') && $('#accountInfo') && !$('#my-refresh').disabled);
@@ -273,10 +273,38 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   await until(() => $('[aria-label="记录值 2"]'));
   edit('[aria-label="主机名 2"]', 'blog');
   edit('[aria-label="记录值 2"]', '8.8.8.8');
+  $('#add-record').click();
+  await until(() => $('[aria-label="类型 3"]'));
+  edit('[aria-label="类型 3"]', 'SRV');
+  await until(() => $('[aria-label="类型 3"]').value === 'SRV');
+  edit('[aria-label="主机名 3"]', '_app._tcp');
+  edit('[aria-label="记录值 3"]', '0 5 80000 api.direct.loc');
+  await until(() => $('#save-zone').disabled && $('#zone-editor .warn')?.textContent.includes('65535'));
+  assert.equal(sent.length, 10);
+  edit('[aria-label="记录值 3"]', '0 5 443 api.direct.loc');
+  $('#add-record').click();
+  await until(() => $('[aria-label="类型 4"]'));
+  edit('[aria-label="类型 4"]', 'wire:29');
+  await until(() => $('[aria-label="类型编号 4"]')?.value === '29');
+  edit('[aria-label="类型 4"]', 'TYPE');
+  await until(() => $('[aria-label="类型编号 4"]'));
+  edit('[aria-label="类型编号 4"]', '65401');
+  edit('[aria-label="主机名 4"]', '*.lab');
+  edit('[aria-label="记录值 4"]', 'deadbeef');
   await until(() => !$('#save-zone').disabled);
   $('#save-zone').click();
   await until(() => !$('#zone-editor') && sent.length === 11);
-  assert.equal((await z.zoneFor(1, 'direct')).records[1].host, 'blog');
+  const updated = (await z.zoneFor(1, 'direct')).records;
+  assert.equal(updated[1].host, 'blog');
+  assert.equal(updated[2].kind, 33n);
+  assert.equal(updated[3].kind, 65401n);
+  assert.equal(updated[3].data, '0xdeadbeef');
+  await until(() => $('[data-zone="direct.loc"]'));
+  $('[data-zone="direct.loc"]').click();
+  await until(() => $('[aria-label="类型编号 4"]'));
+  assert.equal($('[aria-label="记录值 3"]').value, '0 5 443 api.direct.loc');
+  assert.equal($('[aria-label="记录值 4"]').value, '\\# 4 deadbeef');
+  $('#zone-editor .z-head button').click();
   // A separate name avoids relying on the 15 s gateway cache.
   await (await nft.registerLocNFT('iproute', { value: await r.priceOf('iproute') })).wait();
   await (await z.setZone(1, 'iproute', 0, [['', 1, 0, 60, '0x01010101']], 'dns')).wait();

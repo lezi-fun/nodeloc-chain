@@ -330,7 +330,7 @@ test('record types, limits and CNAME exclusivity are enforced on chain',async()=
     [['api',1,0,0,apex[4]]],[['',28,0,60,apex[4]]],[['',1,0,60,'0x12']],
     [['',15,0,60,ethers.toUtf8Bytes('https://example.org')]],
     [['',5,0,60,ethers.toUtf8Bytes('rules.loc')]],
-    [['',16,0,60,'0x'+'ff'.repeat(256)]],[apex,['',1,0,30,'0xc0000202']],
+    [['',16,0,60,'0x'+'ff'.repeat(2049)]],[apex,['',1,0,30,'0xc0000202']],
     [['',2,0,60,'0x01']],Array(25).fill(apex)]) {
     await assert.rejects(z.setZone.staticCall(1,'rules',0,rows,''));
   }
@@ -356,4 +356,27 @@ test('Web3 gateway modes and old NFT cleanup never modify the next V1 lease', as
   await mine(nft.expire(id));
   assert.equal((await z.zoneFor(1,'gateway')).route,'dns');
   assert.equal(await z.nameOf(bob.address),'gateway.loc');
+});
+
+test('wildcards, SRV, long TXT and private RDATA survive editing, control types cannot be stored',async()=>{
+  const z=await zoneContract();
+  await register('expanded');
+  const blob='0x'+'42'.repeat(2048);
+  const srv=['_chat._tcp',33,0,60,'0x0000000501bb03617069046c657a69036c6f6300'];
+  const raw=['*.dev',65400,0,30,'0x0123456789abcdef'];
+  const rows=[['*',1,0,60,apex[4]],srv,raw,['_domainkey',16,0,60,blob],['',15,0,60,'0x2e']];
+  await mine(z.setZone(1,'expanded',0,rows,''));
+  const result=await z.zoneFor(1,'expanded');
+  assert.deepEqual(result.records.map(x=>Array.from(x, v=>typeof v==='bigint'?Number(v):v)),rows);
+  const invalid=[
+    ...[0,41,128,249,250,251,252,253,254,255,65535].map(k=>[['',k,0,60,'0xabcd']]),
+    [['a.*',1,0,60,apex[4]]],[['*foo',1,0,60,apex[4]]],
+    [['',33,0,60,'0x1234']],[['',2,0,60,'0xc00c']],
+    [['',257,0,60,'0x000961']],[['',15,1,60,'0x2e']],
+    [['',15,0,60,'0x2e'],dnsRows[4]],
+    Array.from({length:7},(_,i)=>['r'+i,16,0,60,blob]),
+  ];
+  for(const records of invalid)await assert.rejects(z.setZone.staticCall(1,'expanded',1,records,''));
+  await mine(z.setZone(1,'expanded',1,[srv],''));
+  assert.equal((await z.zoneFor(1,'expanded')).records.length,1);
 });

@@ -20,7 +20,9 @@
 
 将 `nodeloc_dns.py` 和 `zone_records.py` 放在同一目录。按[部署指南](../frontend/DOMAIN-ZONE.md)核验合约，设置 `DOMAIN_NFT_ADDRESS` 为 NFT 主合约地址，并配置 `RPC_URL` 后重启。启动时会校验链 ID、原注册合约和解析合约的关联。
 
-支持子域名和 A、AAAA、CNAME、TXT、MX 查询。服务端缓存最多 30 秒，记录 TTL 还会受租期限制。根域没有 A、AAAA 或 CNAME 时，A 查询默认返回 `GATEWAY_IP`。未配置主合约时沿用原有的根域解析。
+支持子域名、泛解析、DNAME 重写、长 TXT、常见资源记录和自定义数字类型。新增类型以无压缩 RDATA 保存，详情见[类型表与限制](../frontend/DOMAIN-ZONE.md#支持的类型)。服务端缓存最多 30 秒，记录 TTL 还会受租期限制。根域没有 A、AAAA 或 CNAME 时，A 查询默认返回 `GATEWAY_IP`。未配置主合约时沿用原有的根域解析。
+
+域名配置按所有者地址和租期生效。允许查询 NS、SOA 和 DNSSEC 数据，不提供外部 NS 委派、区域传送、自动签名或信任链验证。
 
 ## 重要限制
 

@@ -1,17 +1,11 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { domains } from '../../lib/domains';
-import { decodeRows, encodeRows, kinds, gatewayTarget } from '../../lib/zone';
+import { decodeRows, encodeRows, gatewayTarget } from '../../lib/zone';
+import { groups, samples, hints, wireTypes } from '../../lib/rdata';
 import { gatewayUrl } from '../../lib/names';
 import { EXPLORER } from '../../lib/network';
 
-const samples = {
-  A: 'IPv4 地址',
-  AAAA: 'IPv6 地址',
-  CNAME: 'cdn.example.com',
-  TXT: '验证文本',
-  MX: 'mail.example.com',
-};
 const formats = [
   ['web3', 'Web3'],
   ['dns', '跟随 DNS'],
@@ -21,6 +15,17 @@ const blank = () => ({ type: 'A', host: '@', value: '', ttl: '60', priority: '10
 
 function Row({ row, index, change, remove }) {
   const update = (field) => (e) => change({ ...row, [field]: e.target.value });
+  const custom = row.type === 'TYPE';
+  const knownWire = custom && Object.hasOwn(wireTypes, row.code);
+  const example = samples[row.type];
+  function choose(value) {
+    const next = { ...blank(), host: row.host, ttl: row.ttl };
+    if (value.startsWith('wire:')) change({ ...next, type: 'TYPE', code: value.slice(5) });
+    else change({ ...next, type: value });
+  }
+  const hint = hints[row.type];
+  const multiline = custom || ['TXT', 'SPF'].includes(row.type) || example.length > 25 || !!row.raw;
+  const Value = multiline ? 'textarea' : 'input';
   return (
     <div className="z-row">
       <label>
@@ -37,25 +42,55 @@ function Row({ row, index, change, remove }) {
         类型
         <select
           aria-label={'类型 ' + index}
-          value={row.type}
-          onChange={(e) => change({ ...row, type: e.target.value, value: '' })}
+          value={knownWire ? 'wire:' + row.code : row.type}
+          onChange={(e) => choose(e.target.value)}
         >
-          {Object.keys(kinds).map((k) => (
-            <option key={k}>{k}</option>
+          {Object.entries(groups).map(([title, types]) => (
+            <optgroup key={title} label={title}>
+              {types.map((k) => (
+                <option value={k} key={k}>
+                  {k === 'TYPE' ? '自定义 TYPE' : k}
+                </option>
+              ))}
+            </optgroup>
           ))}
+          <optgroup label="其他记录 · 原始 RDATA">
+            {Object.entries(wireTypes).map(([code, name]) => (
+              <option key={code} value={'wire:' + code}>
+                {name} · {code}
+              </option>
+            ))}
+          </optgroup>
         </select>
       </label>
       <label className="z-data">
         记录值
-        <input
+        <Value
           aria-label={'记录值 ' + index}
+          aria-describedby={'rr-help-' + index}
+          rows={multiline ? 2 : undefined}
+          autoCapitalize="none"
           value={row.value}
           onChange={update('value')}
-          placeholder={samples[row.type]}
+          placeholder={knownWire ? '无压缩的十六进制 RDATA' : example}
           spellCheck="false"
         />
       </label>
       <div className="z-nums">
+        {custom && (
+          <label>
+            编号
+            <input
+              aria-label={'类型编号 ' + index}
+              type="text"
+              list="zone-types"
+              inputMode="numeric"
+              placeholder="65400"
+              value={row.code || ''}
+              onChange={update('code')}
+            />
+          </label>
+        )}
         {row.type === 'MX' && (
           <label>
             优先级
@@ -83,6 +118,19 @@ function Row({ row, index, change, remove }) {
       <button className="z-remove" type="button" onClick={remove} aria-label={'删除第 ' + index + ' 条'}>
         删除
       </button>
+      <div className="z-help" id={'rr-help-' + index}>
+        {row.raw ? (
+          <span className="warn">链上值使用非标准格式，原始数据会保留。编辑时请按标准格式替换。</span>
+        ) : (
+          <>
+            {knownWire && <b>{wireTypes[row.code]} · </b>}
+            {hint && <span>{hint}</span>}
+            {!knownWire && !['A', 'AAAA', 'TXT', 'CNAME'].includes(row.type) && (
+              <code>示例　{example}</code>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -282,9 +330,14 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
               </button>
             </div>
             <p className="small">
-              主机填 @ 表示根域，填 blog 即 blog.{domain}。TTL 为 30–300 秒。使用 NodeLoc DNS
+              @ 表示根域，blog 对应 blog.{domain}，* 匹配未设置的子域。TTL 为 30–300 秒。通过 NodeLoc DNS
               直连时，地址记录优先于网关。
             </p>
+            <datalist id="zone-types">
+              {Object.entries(wireTypes).map(([code, name]) => (
+                <option key={code} value={code} label={name} />
+              ))}
+            </datalist>
             {!rows.length && <div className="z-empty">尚无自定义记录，根域默认指向 NodeLoc 网关。</div>}
             {rows.map((r, i) => (
               <Row

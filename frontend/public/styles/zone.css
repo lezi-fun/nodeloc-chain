@@ -30,21 +30,27 @@
 #zone-editor button[aria-pressed=true]{background:#1c3d38;border-color:#35665c;color:var(--accent)}
 #zone-editor .z-preview{display:grid;gap:8px;grid-template-columns:auto 1fr;font: .8rem/1.6 var(--code);color:var(--muted);margin:12px 0;overflow-wrap:anywhere}
 #zone-editor .z-empty{border:1px dashed #35504f;background:#0d171d;border-radius:10px;font-size:.88rem;text-align:center;color:var(--muted);padding:22px 14px;margin:16px 0}
-#zone-editor .z-row{display:grid;grid-template-columns:1.1fr 5.6rem 2fr auto auto;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
+#zone-editor .z-row{display:grid;grid-template-columns:minmax(0,1fr) 8.4rem minmax(0,2fr) auto auto;gap:8px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
 #zone-editor .z-row label{min-width:0;font-size:.78rem;color:var(--muted)}
 #zone-editor .z-nums{display:flex;gap:6px}
 #zone-editor .z-nums input{width:5.2rem}
-#zone-editor .z-row :is(select,input){display:block;font-size:.9rem;padding:7px;margin-top:5px;border:1px solid #39565a;border-radius:8px;background:var(--ink);color:var(--text);height:40px;width:100%}
+#zone-editor .z-row :is(select,input,textarea){box-sizing:border-box;display:block;font-size:.9rem;padding:7px;margin-top:5px;border:1px solid #39565a;border-radius:8px;background:var(--ink);color:var(--text);height:40px;width:100%}
 #zone-editor .z-nums label{width:5rem}
+#zone-editor .z-row textarea{height:4.2rem;min-height:40px;resize:vertical;font:.81rem/1.45 var(--code);overflow-wrap:anywhere}
+#zone-editor .z-help{grid-column:1/-1;line-height:1.6;font-size:.78rem;overflow-wrap:anywhere;color:var(--muted)}
+#zone-editor .z-help:empty{display:none}
+#zone-editor .z-help code{display:block;color:#a6ced0;font: .77rem/1.55 var(--code)}
+#zone-editor .z-row .z-remove{margin-top:1.4rem}
 #zone-editor .z-remove{background:none;color:#ffaf9c;border-color:transparent}
-@media(max-width:680px){
+@media(max-width:780px){
  #zone-editor .z-row{grid-template-columns:1fr 1fr;gap:10px;padding:16px 0}
  #zone-editor .z-data{grid-column:1/-1}
  #zone-editor .z-nums label{flex:1;min-width:0}
  #zone-editor .z-remove{justify-self:end}
  #zone-editor .z-primary{flex-wrap:wrap}
  #zone-editor .z-head,#zone-editor .z-footer{padding:13px 0}
- #zone-editor .z-row :is(select,input){font-size:1rem}
+ #zone-editor .z-row :is(select,input,textarea){font-size:1rem}
+ #zone-editor .z-row .z-remove{margin-top:0;align-self:end}
  #zone-editor .z-modes button{font-size:.8rem}
 }
 @media(prefers-reduced-motion:no-preference){

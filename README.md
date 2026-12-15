@@ -114,6 +114,8 @@ ETHERBASE=0x你的地址 THREADS=2 ./mine.sh
 
 启用[链上解析](frontend/DOMAIN-ZONE.md)后，在「我的」选择「Web3 · DNS · 主域名」。可以为 `lezi.loc` 设置 IPFS、IPNS 或 Arweave 主页，为 `api.lezi.loc` 配置 A 记录，并在区块浏览器显示钱包主域名。旧域名也可使用，无需先迁移成 NFT。
 
+DNS 管理支持 54 种常规输入格式、40 种按名称选择的原始记录和自定义 TYPE。可设置 `*.lezi.loc` 泛解析、SRV、CAA、HTTPS、长 TXT 等，详见[记录类型和示例](frontend/DOMAIN-ZONE.md#配置-dns-记录)。
+
 网关按所选方式跳转。选择「Web3」时优先打开链上内容，选择「跟随 DNS」时跳转到根域公网 IP。直接使用 NodeLoc DNS 时，根域地址记录优先于网关。
 
 ### 公共 DNS

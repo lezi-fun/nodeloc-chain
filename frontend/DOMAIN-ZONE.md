@@ -25,15 +25,44 @@
 
 **直接使用 NodeLoc DNS** 时，`lezi.loc` 的根域 A、AAAA 或 CNAME 优先。只有未设置这三类根域记录时，根域 A 查询才返回网关 IP。根域只配 TXT 或 MX 不影响该默认值。子域名通过 NodeLoc DNS 解析，网关没有为每个子域分配独立的 HTTPS 入口。普通公共递归 DNS 不会自动识别这两个后缀。
 
+## 配置 DNS 记录
+
+### 常见用法
+
 | 记录 | 主机示例 | 值 |
 | --- | --- | --- |
 | A | `api` | IPv4 地址 |
 | AAAA | `api.dev` | IPv6 地址 |
 | CNAME | `blog` | 完整域名，例如 `pages.example.org` |
-| TXT | `_dnslink` | 1–255 字节文本 |
+| TXT | `_dnslink` | `dnslink=/ipfs/<CID>`，请换成实际发布的内容标识符 |
 | MX | `@` | 完整邮件服务器域名，优先级 0–65535 |
+| SRV | `_chat._tcp` | `10 5 443 api.lezi.loc`，依次填写优先级、权重、端口、目标 |
+| HTTPS | `@` | `1 . alpn="h2,h3" port=443`，只发布服务参数，不会签发证书 |
+| CAA | `@` | `0 issue "letsencrypt.org"` |
+| DNAME | `old` | `new.lezi.loc`，将 `api.old.lezi.loc` 映射到 `api.new.lezi.loc`，保留 `old.lezi.loc` 本身 |
 
-每个注册域名最多 24 条记录。用 `@` 表示根域，子域只填相对前缀。TTL 取 30–300 秒，同一主机同类型要一致。同一主机已有 CNAME 时不能再添加其他记录。子域随根域管理，不能单独转让。
+### 支持的类型
+
+编辑器为以下 54 种类型提供常规输入格式、示例和回读。多字段值用空格分隔，含空格或空字符串的字段用双引号。记录目标按完整域名处理，末尾的点可省略。主机一栏填相对前缀或根域 `@`。
+
+| 分类 | 类型 |
+| --- | --- |
+| 常用 | A、AAAA、CNAME、TXT、MX、NS、SRV、CAA、PTR |
+| 网站与服务 | HTTPS、SVCB、URI、NAPTR、DNAME、SOA |
+| 安全与密钥 | TLSA、SSHFP、SMIMEA、DS、DNSKEY、CDS、CDNSKEY、CERT、OPENPGPKEY、DHCID、NSEC3PARAM、ZONEMD |
+| 邮件与主机 | SPF、RP、HINFO、AFSDB、KX、RT、PX、MINFO、MB、MG、MR、MD、MF |
+| 网络与标识 | EUI48、EUI64、L32、L64、NID、LP、X25、ISDN、GPOS、NSAP-PTR、TALINK、KEY、DLV、TA |
+
+另有 40 个按名称列出的原始 RDATA 选项，包括 LOC、RRSIG、NSEC、NSEC3、IPSECKEY 和 WALLET。选择后会自动填入编号。高级用户还可以选择「自定义 TYPE」，按 [IANA 类型表](https://www.iana.org/assignments/dns-parameters/)填入其他或私有类型编号，使用十六进制原始 RDATA 或 [RFC 3597](https://www.rfc-editor.org/rfc/rfc3597.html) 文本。例如类型 `65401` 的四字节数据可以写成 `deadbeef` 或 `\# 4 deadbeef`。只填记录值，不能包含报文头、TTL、RDLENGTH 或压缩指针。原始模式无法核验所有专用格式，需自行确认数据语义。保留编号及控制或查询类型 0、41、128、249–255、65535 不能发布。
+
+### 容量与解析规则
+
+- 每个注册域名最多 24 条记录。单条链上数据最多 2,048 字节，合计最多 12,288 字节。记录越长，写入所需 Gas 越多。TTL 为 30–300 秒，同一主机同类型的 TTL 应一致。
+- `*` 和 `*.dev` 用于泛解析。已有名称优先。例如 `blog` 已有 TXT 时，查询它的 A 不会回退到 `*`。如果 `api.dev` 已存在，`dev` 也算已有名称，`other.dev` 需要 `*.dev` 才会命中泛解析。子域随根域管理，不能单独转让。
+- TXT 自动分为不超过 255 字节的字符串，仍只占一条记录。SPF、DKIM、DMARC 请按原文填写 TXT，无需逐段加引号。拒收邮件可使用一条优先级为 0、目标为 `.` 的 MX。
+- 同一主机的 CNAME 独占该名称。DNAME 只映射下级域名。SOA 只允许一条且只能设在根域。NS 和 SOA 可查询，不会把解析服务转交其他服务器。PTR 只在 NodeLoc 命名空间回答，不会修改公网 IP 的反向解析。
+- DNSSEC 相关记录用于发布已有数据，服务不自动签名、建立信任链或执行 DNSSEC 验证。配置邮件记录也不会使公共互联网自动识别 `.loc`。
+- [HTTPS / SVCB](https://www.rfc-editor.org/rfc/rfc9460.html) 支持 mandatory、alpn、no-default-alpn、port、ipv4hint、ech、ipv6hint、dohpath、ohttp。其他参数可按 `keyNNNN=0x十六进制` 填写。HTTPS 记录和网关跳转分别配置。
 
 ## 注册、迁移与有效期
 
@@ -44,7 +73,7 @@
 
 ## 运营者启用步骤
 
-新版 `NodeLocDomainNFT` 构造时自动创建 `NodeLocZone`。两份合约都未经独立审计。此前不带 `zone()` 的 NFT 合约无法通过本版核验。如果旧部署已有持有人，应保留原管理入口并另行安排迁移，换地址不会搬迁资产。
+新版 `NodeLocDomainNFT` 构造时自动创建 `NodeLocZone`。如已部署只支持五种记录的早期版本，必须使用本版本合约才能写入扩展类型，已有链上配置不会自动迁移。两份合约都未经独立审计。此前不带 `zone()` 的 NFT 合约无法通过本版核验。如果旧部署已有持有人，应保留原管理入口并另行安排迁移，换地址不会搬迁资产。
 
 1. 按[合约说明](../contracts/domain-nft/README.md)编译并检查 `build/deployment.json`，在隔离链测试后再由部署钱包确认。核对链 ID `20261212` 和两份 V1 地址。构建只生成未签名参数。
 2. 在 `contracts/domain-nft/` 运行 `npm run configure -- <NFT地址>`，将占位符换成部署结果。它会比对两个合约的运行时代码、关联地址及接口，输出解析合约地址。后续所有配置均填写 **NFT 主合约地址**。

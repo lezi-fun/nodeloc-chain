@@ -8,7 +8,8 @@ interface INameSource {
 
 /// A zone belongs to a live registration, never to an ERC-721 operator.
 /// Records use relative names ("" for apex) and uncompressed data:
-/// binary IPv4/IPv6, lowercase ASCII targets, UTF-8 TXT. MX priority is separate.
+/// A/AAAA are binary, CNAME/MX use ASCII targets, MX priority is separate,
+/// TXT is the unsplit payload. Other types use uncompressed DNS wire RDATA.
 contract NodeLocZone {
     struct Record {
         string host;
@@ -36,6 +37,9 @@ contract NodeLocZone {
         string label;
     }
     INameSource public source;
+    // Bound both storage gas and the size of the complete zoneFor ABI reply.
+    uint256 private constant MAX_RDATA = 2048;
+    uint256 private constant MAX_TOTAL = 12288;
     mapping(bytes32 => Zone) private zones;
     mapping(address => Primary) private primary;
 
@@ -115,7 +119,10 @@ contract NodeLocZone {
         Zone storage z = zones[key];
         require(z.revision == expected, "zone changed");
         string memory domain = _full(ns, label);
+        uint256 total;
         for (uint256 i; i < rows.length; i++) {
+            total += rows[i].data.length;
+            require(total <= MAX_TOTAL, "zone data too large");
             _validate(domain, rows[i]);
             for (uint256 j; j < i; j++) _compatible(rows[i], rows[j]);
         }
@@ -142,6 +149,8 @@ contract NodeLocZone {
         if (keccak256(bytes(a.host)) != keccak256(bytes(b.host))) return;
         require(a.kind != 5 && b.kind != 5, "CNAME conflict");
         if (a.kind != b.kind) return;
+        require(a.kind != 6 && a.kind != 39, "single record");
+        if (a.kind == 15) require(keccak256(a.data) != keccak256(".") && keccak256(b.data) != keccak256("."), "null MX");
         require(a.ttl == b.ttl, "TTL mismatch");
         require(a.priority != b.priority || keccak256(a.data) != keccak256(b.data), "duplicate");
     }
@@ -155,12 +164,39 @@ contract NodeLocZone {
         require(bytes(name).length <= 253, "name too long");
         if (r.kind == 1) require(r.data.length == 4, "IPv4");
         else if (r.kind == 28) require(r.data.length == 16, "IPv6");
-        else if (r.kind == 16) require(r.data.length > 0 && r.data.length <= 255, "TXT length");
-        else {
-            require(r.kind == 5 || r.kind == 15, "type");
-            _labels(r.data, false);
-            if (r.kind == 5) require(keccak256(bytes(name)) != keccak256(r.data), "alias loop");
+        else if (r.kind == 5 || r.kind == 15) {
+            if (r.kind == 15 && keccak256(r.data) == keccak256(".")) {
+                require(r.priority == 0, "null MX priority");
+            } else {
+                _labels(r.data, false);
+                if (r.kind == 5) require(keccak256(bytes(name)) != keccak256(r.data), "alias loop");
+            }
+        } else {
+            uint16 k = r.kind;
+            // Meta/QTYPEs are not records. Keep unknown and private RR types extensible.
+            require(k != 0 && k != 41 && k != 128 && (k < 249 || k > 255) && k != 65535, "type");
+            require(r.data.length <= MAX_RDATA, "RDATA length");
+            if (k == 6) require(apex && r.data.length >= 22, "SOA");
+            if (k == 2 || k == 12 || k == 39) _wireName(r.data, 0);
+            if (k == 33) _wireName(r.data, 6);
+            if (k == 64 || k == 65) require(r.data.length >= 3, "SVCB");
+            if (k == 257) require(r.data.length >= 3 && uint8(r.data[1]) > 0 &&
+                uint256(uint8(r.data[1])) + 2 <= r.data.length, "CAA");
         }
+    }
+
+    function _wireName(bytes calldata data, uint256 pos) private pure {
+        require(data.length > pos && data.length - pos <= 255, "wire name");
+        while (pos < data.length) {
+            uint256 size = uint8(data[pos++]);
+            require(size <= 63, "label length");
+            if (size == 0) {
+                require(pos == data.length, "trailing bytes");
+                return;
+            }
+            pos += size;
+        }
+        revert("incomplete name");
     }
 
     function _labels(bytes calldata s, bool relative) private pure {
@@ -175,7 +211,8 @@ contract NodeLocZone {
                 dotted = true;
             } else {
                 require((c >= "a" && c <= "z") || (c >= "0" && c <= "9")
-                    || (relative && c == "_") || (len > 0 && c == "-"), "character");
+                    || (relative && c == "_") || (len > 0 && c == "-")
+                    || (relative && c == "*" && i == 0 && (s.length == 1 || s[1] == ".")), "character");
                 require(++len <= 63, "label length");
             }
         }

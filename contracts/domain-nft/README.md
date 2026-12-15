@@ -52,3 +52,9 @@ npm run configure -- '已部署合约地址'
 ## 对接说明
 
 `inspect(uint8,string,address)` 依次返回实际持有人、当前 token ID、专属接收地址和是否待铸造。命名空间 0 为 `.nodeloc`，1 为 `.loc`。持有人界面传当前钱包，公共网关传零地址。已封装的域名在 V1 注册合约中显示为专属接收合约，其他客户端若要显示实际持有人也需接入 `inspect`。通过 `zone()` 获取解析合约地址。网关用 `zoneFor(ns, label)` 查询当前有效的 DNS 记录和跳转模式。模式为空时使用原 Resolver 的 `getRecord`，`dns` 表示根域公网 IP，其他合法值为 Web3 URI。保存时 `setZone` 需要带上读出的版本号。钱包通过 `setPrimary` 和 `clearPrimary` 管理主域名，`nameOf` 与 `namesOf` 只返回当前仍有效的绑定。
+
+### DNS 记录编码
+
+`Record.kind` 为 16 位 DNS 类型编号，`host` 为相对主机名，根域传空字符串，泛解析使用 `*` 或 `*.dev`。原有五种类型保持兼容。A 和 AAAA 存地址字节，CNAME 与 MX 存小写 ASCII 域名，MX 优先级单独使用 `priority`。TXT 保存未分段的文本字节。其他类型的 `priority` 必须为零，记录值使用不带压缩指针的原始 DNS RDATA，多字节整数采用网络字节序。
+
+合约限制每个域名 24 条记录，单条数据 2,048 字节，合计 12,288 字节，并排除控制类型。字段格式由前端和 DNS 服务进一步检查。对未识别的记录类型仅保留原始数据。详见[支持的类型](../../frontend/DOMAIN-ZONE.md#支持的类型)。

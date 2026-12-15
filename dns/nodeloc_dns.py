@@ -12,7 +12,7 @@
   - 其他域名          -> 转发公共 DNS（1.1.1.1 / 8.8.8.8 并行竞速）
                          并缓存（stale-while-revalidate），
                          可当设备唯一 DNS 用
-  - 配置 DOMAIN_NFT_ADDRESS 后，按链上子域名和 A/AAAA/CNAME/TXT/MX 记录应答
+  - 配置 DOMAIN_NFT_ADDRESS 后，按链上子域名和标准或自定义资源记录应答
 
 转发即开放解析器，防滥用措施：每源 IP 限速、拒绝 ANY 查询、
 UDP 响应截断 512 字节引导 TCP、响应大小与并发上限、本地后缀
@@ -37,9 +37,9 @@ import time
 import urllib.request
 
 if __package__:
-    from .zone_records import ZoneStore, wire_name, external_answers
+    from .zone_records import NOT_RECORDS, ZoneStore, wire_name, external_answers
 else:
-    from zone_records import ZoneStore, wire_name, external_answers
+    from zone_records import NOT_RECORDS, ZoneStore, wire_name, external_answers
 
 RPC_URL = os.environ.get("RPC_URL", "http://127.0.0.1:8545")
 REGISTRAR_ADDRESS = os.environ.get(
@@ -500,6 +500,8 @@ def handle_query(data):
     if parts and parts[-1] in ("loc", "nodeloc"):
         bump("local")
         if zones:
+            if qtype in NOT_RECORDS:
+                return build_response(txid, rd, REFUSED, question, [])
             try:
                 code, answers = zones.answer(qname, qtype, GATEWAY_IP, follow_external)
                 return build_response(txid, rd, code, question, answers)
