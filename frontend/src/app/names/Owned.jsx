@@ -113,13 +113,19 @@ function Artwork({ domain, edition }) {
   );
 }
 const soon = (d) => !!d.expiry && d.expiry <= Date.now() / 1000 + 30 * 86400;
-function Card({ item, personal, manage, move }) {
+function Card({ item, personal, manage, move, openZone }) {
   const { domain, id, receiver, deposited, expiry, record } = item;
   const visit = (
     <a href={gatewayUrl(domain)} target="_blank" rel="noopener noreferrer">
       访问网关 ↗
     </a>
   );
+  const zone =
+    NFT && !deposited ? (
+      <button type="button" className="zone-link" data-zone={domain} onClick={() => openZone(item)}>
+        Web3 · DNS · 主域名
+      </button>
+    ) : null;
   const edit = deposited ? (
     <button className="resume" data-move={domain} onClick={() => move(item)}>
       继续迁移 / 取回
@@ -141,7 +147,10 @@ function Card({ item, personal, manage, move }) {
           <strong>{domain}</strong>
           {visit}
         </div>
-        {edit}
+        <div className="z-shortcuts">
+          {edit}
+          {zone}
+        </div>
       </li>
     );
   return (
@@ -159,8 +168,19 @@ function Card({ item, personal, manage, move }) {
                 ? localDate(expiry).slice(0, 10) + ' 到期'
                 : '到期时间待读取'}
           </span>
-          <span>{record == null ? '跳转待读取' : record ? '已设置跳转' : '未设置跳转'}</span>
+          <span>
+            {item.route === 'dns'
+              ? '跟随 DNS'
+              : item.route
+                ? 'Web3 主页'
+                : record == null
+                  ? '跳转待读取'
+                  : record
+                    ? '已设置跳转'
+                    : '未设置跳转'}
+          </span>
         </div>
+        {zone}
         <div className="domain-actions">
           {edit}
           {NFT && !deposited && (
@@ -174,7 +194,7 @@ function Card({ item, personal, manage, move }) {
     </li>
   );
 }
-export function Owned({ wallet, list, refresh, personal, manage, move }) {
+export function Owned({ wallet, list, refresh, personal, manage, move, openZone }) {
   const { account, balance } = wallet,
     { items, loading, cursor, partial } = list;
   const status = !account
@@ -235,7 +255,7 @@ export function Owned({ wallet, list, refresh, personal, manage, move }) {
       )}
       <ul id="my-list" aria-label="当前钱包持有的域名">
         {items.map((item) => (
-          <Card key={item.domain} {...{ item, personal, move, manage }} />
+          <Card key={item.domain} {...{ item, personal, move, manage, openZone }} />
         ))}
       </ul>
       {cursor != null && !loading && (

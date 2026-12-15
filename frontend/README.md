@@ -72,7 +72,9 @@ npm start -- -H 127.0.0.1 -p 3000
 
 `NEXT_PUBLIC_*` 在构建时写入公开的客户端代码，修改后需重新构建。不要填写私钥、助记词或私有令牌。钱包添加网络使用原站公布的网络参数。
 
-### 可选的 NFT 迁移
+### 可选的链上解析与 NFT 迁移
+
+[Web3 主页与 DNS 指南](DOMAIN-ZONE.md)包含注册为 NFT、配置子域名、设置钱包主域名、两种网关的行为和启用步骤。新功能需要带 `zone()` 的新版 NFT 合约。解析服务会同时支持普通 V1 域名和 NFT 域名。
 
 未配置 NFT 时，V1 注册、续费、转让和编辑跳转均可使用。需要启用时，先阅读[合约说明](../contracts/domain-nft/README.md)，在仓库根目录运行 `npm ci --prefix contracts/domain-nft --ignore-scripts`。为前端设置核验过的 `NEXT_PUBLIC_DOMAIN_NFT_ADDRESS`，网关使用同一地址。在 `frontend/` 运行 `npm run build` 时会调用仓库的只读核验，检查链 ID、完整运行时代码、注册和解析合约绑定及接口。核验使用 `RPC_URL`，未提供时使用公开 RPC。核验失败会中止构建。
 
@@ -87,7 +89,8 @@ npm test
 npm run build
 npm run test:integration
 npm ci --prefix ../contracts/domain-nft --ignore-scripts
+npm run test:stack
 npm run test:chain
 ```
 
-集成测试启动临时生产服务，检查原版样式、SVG 路径、主要控件、主机分流、分页、搜索、费用精度和离线状态。链上流程测试会在内存中部署仓库内的合约，模拟连接钱包、注册、编辑、取消与继续迁移、铸造、转让和断开。
+`test:stack` 还需要 Python 3，在同一条临时链上核对 Next.js、Python 网关、DNS 和域名搜索。集成测试启动临时生产服务，检查原版样式、SVG 路径、主要控件、主机分流、分页、搜索、费用精度和离线状态。链上流程测试会在内存中部署仓库内的合约，模拟连接钱包、注册、编辑、取消与继续迁移、铸造、转让和断开。

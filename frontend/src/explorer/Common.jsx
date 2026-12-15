@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { number, short, units } from '../lib/format.js';
 
 export function Search() {
@@ -11,7 +11,7 @@ export function Search() {
         id="chain-search"
         name="q"
         type="search"
-        placeholder="地址、区块号或哈希"
+        placeholder="域名、地址、区块号或哈希"
         autoComplete="off"
         spellCheck="false"
         required
@@ -22,11 +22,21 @@ export function Search() {
     </form>
   );
 }
+export const Names = createContext({});
 export function Address({ value, compact }) {
+  const name = useContext(Names)[value?.toLowerCase()];
   if (!value) return <span className="muted">创建合约</span>;
   return (
     <a href={'/address/' + value} title={value}>
-      {compact ? short(value) : value}
+      {name ? (
+        <>
+          {name} <span className="muted">{compact ? short(value) : value}</span>
+        </>
+      ) : compact ? (
+        short(value)
+      ) : (
+        value
+      )}
     </a>
   );
 }

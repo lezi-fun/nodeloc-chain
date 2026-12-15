@@ -22,7 +22,21 @@ export const resolver = new Interface([
   'function getRecord(uint8,string) view returns(string)',
   'function setRecord(uint8,string,string)',
 ]);
+const dnsTuple = '(string host,uint16 kind,uint16 priority,uint32 ttl,bytes data)[]';
+export const zoneABI = new Interface([
+  'function source() view returns(address)',
+  'function zoneFor(uint8,string) view returns(address holder,uint64 expires,uint256 revision,' +
+    dnsTuple +
+    ' records,string route)',
+  'function setZone(uint8,string,uint256,' + dnsTuple + ',string)',
+  'function nameOf(address) view returns(string)',
+  'function namesOf(address[]) view returns(string[])',
+  'function setPrimary(uint8,string)',
+  'function clearPrimary()',
+]);
 export const wrapper = new Interface([
+  'function zone() view returns(address)',
+  'function registerLocNFT(string) payable',
   'function registrar() view returns(address)',
   'function resolver() view returns(address)',
   'function inspect(uint8,string,address) view returns(address holder,uint256 id,address receiver,bool deposited)',
@@ -66,6 +80,30 @@ export function createReader(transport = rpc, r = REGISTRAR, s = RESOLVER, nft =
     }
     await verified;
   }
+  let linked;
+  async function zoneAddress() {
+    await check();
+    if (!linked)
+      linked = token('zone')
+        .then(async (value) => {
+          const address = value.toLowerCase();
+          if (
+            !ADDRESS.test(address) ||
+            address === ZERO ||
+            (await read(transport, zoneABI, address, 'source')).toLowerCase() !== nft
+          )
+            throw Error('DNS 合约绑定不匹配。');
+          return address;
+        })
+        .catch((err) => {
+          linked = null;
+          throw err;
+        });
+    return linked;
+  }
+  async function zone(method, args) {
+    return read(transport, zoneABI, await zoneAddress(), method, args);
+  }
   async function ownership(name, user = ZERO) {
     const { ns, label } = parseName(name);
     if (!nft)
@@ -88,7 +126,13 @@ export function createReader(transport = rpc, r = REGISTRAR, s = RESOLVER, nft =
       ns ? reg('priceOf', [label]).catch(() => null) : 0n,
       s ? res('getRecord', [ns, label]).catch(() => null) : null,
     ]);
-    return { ...domain, ...state, expiry: Number(expiry), price, record };
+    const route =
+      nft && state.holder !== ZERO && !state.deposited
+        ? await zone('zoneFor', [ns, label])
+            .then((z) => z.route)
+            .catch(() => null)
+        : '';
+    return { ...domain, ...state, expiry: Number(expiry), price, record, route };
   }
   async function scan(owner, cursor, signal) {
     let end = cursor ?? Number(await transport('eth_blockNumber', [])),
@@ -160,7 +204,7 @@ export function createReader(transport = rpc, r = REGISTRAR, s = RESOLVER, nft =
     }
     return { names, partial, cursor: end < 0 ? null : end };
   }
-  return { reg, res, token, lookup, ownership, scan, check };
+  return { reg, res, token, lookup, ownership, scan, check, zone, zoneAddress };
 }
 export const domains = createReader();
 

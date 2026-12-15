@@ -7,7 +7,10 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 
+import {NodeLocZone} from "./NodeLocZone.sol";
+
 interface IRegistrarV1 {
+    function registerLoc(string calldata label) external payable;
     function resolveIdentity(string calldata label) external view returns (address);
     function resolveLoc(string calldata label) external view returns (address);
     function locExpiry(string calldata label) external view returns (uint64);
@@ -54,6 +57,10 @@ contract DomainVault {
         else registrar.transferLoc(label, to);
     }
 
+    function enroll() external payable controlled {
+        registrar.registerLoc{value: msg.value}(label);
+    }
+
     function renew() external payable controlled {
         registrar.renewLoc{value: msg.value}(label);
     }
@@ -73,6 +80,9 @@ contract NodeLocDomainNFT is ERC721Enumerable, ReentrancyGuard {
 
     IRegistrarV1 public immutable registrar;
     IResolverV1 public immutable resolver;
+    // Assigned only in the constructor. Each deployment has exactly one zone store.
+    NodeLocZone public zone;
+    mapping(bytes32 => uint256) private epochs;
     uint256 private lastId;
     mapping(bytes32 => mapping(address => DomainVault)) private pending;
     mapping(bytes32 => uint256) private activeId;
@@ -87,6 +97,7 @@ contract NodeLocDomainNFT is ERC721Enumerable, ReentrancyGuard {
         require(address(r).code.length > 0 && s.registrar() == address(r), "wrong registrar");
         registrar = r;
         resolver = s;
+        zone = new NodeLocZone();
     }
 
     function _key(uint8 ns, string memory label) private pure returns (bytes32) {
@@ -117,6 +128,27 @@ contract NodeLocDomainNFT is ERC721Enumerable, ReentrancyGuard {
         return (holder, 0, receiver, receiver != address(0) && receiver == holder);
     }
 
+    function zoneOwner(uint8 ns, string calldata label) external view
+        returns (address holder, uint64 expires, uint256 epoch)
+    {
+        bytes32 key = _key(ns, label);
+        uint256 id = activeId[key];
+        holder = _live(id) ? ownerOf(id) : _raw(ns, label);
+        if (ns == 1) expires = registrar.locExpiry(label);
+        epoch = epochs[key];
+    }
+
+    /// A new .loc can be registered to a fresh vault and minted atomically.
+    function registerLocNFT(string calldata label) external payable nonReentrant returns (uint256 id) {
+        require(msg.value == registrar.priceOf(label), "exact price");
+        bytes32 key = _key(1, label);
+        DomainVault vault = new DomainVault(registrar, resolver, 1, label);
+        isVault[address(vault)] = true;
+        vault.enroll{value: msg.value}();
+        require(_raw(1, label) == address(vault), "registration failed");
+        return _issue(key, 1, label, vault, false);
+    }
+
     function prepare(uint8 ns, string calldata label) external nonReentrant {
         bytes32 key = _key(ns, label);
         require(_raw(ns, label) == msg.sender, "not V1 holder");
@@ -138,13 +170,19 @@ contract NodeLocDomainNFT is ERC721Enumerable, ReentrancyGuard {
     function finalize(uint8 ns, string calldata label) external nonReentrant returns (uint256 id) {
         bytes32 key = _key(ns, label);
         DomainVault vault = _take(key, ns, label);
+        return _issue(key, ns, label, vault, true);
+    }
+
+    function _issue(bytes32 key, uint8 ns, string calldata label, DomainVault vault, bool restore)
+        private returns (uint256 id)
+    {
         uint256 prior = activeId[key];
         if (prior != 0) _expire(prior);
         id = ++lastId;
         domains[id] = Domain(vault, ns == 0 ? 0 : registrar.locExpiry(label), ns, label);
         activeId[key] = id;
         (string memory url, address setter,) = resolver.recordOf(ns, label);
-        if (setter == msg.sender && bytes(url).length > 0) vault.set(url);
+        if (restore && setter == msg.sender && bytes(url).length > 0) vault.set(url);
         emit Wrapped(id, address(vault), ns, label);
         _safeMint(msg.sender, id);
     }
@@ -168,7 +206,9 @@ contract NodeLocDomainNFT is ERC721Enumerable, ReentrancyGuard {
         Domain storage d = _owned(activeId[_key(1, label)]);
         require(msg.value == registrar.priceOf(label), "exact price");
         d.vault.renew{value: msg.value}();
-        d.expires = registrar.locExpiry(label);
+        uint64 next = registrar.locExpiry(label);
+        zone.extend(label, msg.sender, d.expires, next);
+        d.expires = next;
     }
 
     /// Unwrapping clears the vault's record. The owner can set a new V1 link.
@@ -198,10 +238,16 @@ contract NodeLocDomainNFT is ERC721Enumerable, ReentrancyGuard {
     /// token can be burned, but cannot be sold or used to manage a later lease.
     function _update(address to, uint256 id, address auth) internal override returns (address) {
         address from = _ownerOf(id);
-        require(to != address(this) && !isVault[to], "invalid receiver");
+        require(to != address(this) && to != address(zone) && !isVault[to], "invalid receiver");
         if (from != address(0) && to != address(0)) {
             require(_live(id), "inactive");
             if (from != to) domains[id].vault.set("");
+        }
+        // Burning a token from a previous, expired lease must not reset
+        // the new registrant's zone or primary-name binding.
+        if (from != address(0) && from != to && (to != address(0) || _live(id))) {
+            Domain storage d = domains[id];
+            ++epochs[_key(d.ns, d.label)];
         }
         return super._update(to, id, auth);
     }

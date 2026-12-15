@@ -95,6 +95,23 @@ class GatewayViews(unittest.TestCase):
                     "https://example.com/" + "a" * 512):
             self.assertFalse(gateway.valid_record_url(url))
 
+    def test_chain_content_and_dns_redirects(self):
+        import ipaddress
+        ip = lambda a: ipaddress.ip_address(a).packed
+        ip4 = ("", 1, 0, 60, ip("1.1.1.1"))
+        ip6 = ("", 28, 0, 60, ip("2606:4700:4700::1111"))
+        self.assertEqual(gateway.zone_target("dns", [ip6, ip4]), "http://1.1.1.1/")
+        self.assertEqual(gateway.zone_target("dns", [ip6]), "http://[2606:4700:4700::1111]/")
+        for bad in ["127.0.0.1", "192.168.1.1", "169.254.169.254", "0.0.0.0", "224.1.2.3",
+                    "::1", "::ffff:127.0.0.1", "fc00::1"]:
+            with self.assertRaises(ValueError):
+                gateway.zone_target("dns", [("", 28 if ":" in bad else 1, 0, 60, ip(bad))])
+        self.assertEqual(gateway.zone_target("ipns://example.org/a b?q=2&v=3", [ip4]),
+                         "https://dweb.link/ipns/example.org/a%20b?q=2&v=3")
+        for bad in ["ipfs://bad", "ipns://example.org/%2e./outside", "ar://bad", "https://example.org"]:
+            with self.assertRaises(ValueError):
+                gateway.zone_target(bad, [])
+
     def test_error_message_stays_plain_text(self):
         page = gateway.error_page("错误", "<bad>", "<b>错误</b>")
         self.assertIn("&lt;bad&gt;", page)

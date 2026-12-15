@@ -253,3 +253,130 @@ test('My page and wallet use the deployed contracts, with separate consent for e
   assert.equal(sent[3].to,nft.target.toLowerCase());
   assert.equal(await resolver.getRecord(1,'lezi'),'https://dweb.link/ipns/example.org/index.html');
 });
+
+async function zoneContract() {
+  return new ethers.Contract(await nft.zone(),artifact.NodeLocZone.abi,alice);
+}
+
+const apex=['',1,0,120,'0xc0000201'];
+const textRecord=['_proof.api',16,0,60,ethers.toUtf8Bytes('节点验证')];
+const dnsRows=[
+  apex,['api',28,0,60,'0x20010db8000000000000000000000001'],
+  ['www',5,0,90,ethers.toUtf8Bytes('api.zonetest.loc')],textRecord,
+  ['',15,10,60,ethers.toUtf8Bytes('mail.example.org')]
+];
+test('register directly to a new vault, edit DNS, renew and reject stale edits', async()=>{
+  const z=await zoneContract();
+  const value=await registrar.priceOf('zonetest');
+  await assert.rejects(nft.registerLocNFT.staticCall('zonetest',{value:value-1n}));
+  await mine(nft.registerLocNFT('zonetest',{value}));
+  const {holder,id,receiver}=await nft.inspect(1,'zonetest',alice.address);
+  assert.equal(holder,alice.address);
+  assert.equal(await registrar.resolveLoc('zonetest'),receiver);
+  assert.equal(await nft.ownerOf(id),alice.address);
+  await assert.rejects(nft.registerLocNFT.staticCall('zonetest',{value}));
+  await assert.rejects(z.connect(bob).setPrimary.staticCall(1,'zonetest'));
+  await assert.rejects(z.connect(bob).setZone.staticCall(1,'zonetest',0,dnsRows,''));
+  await mine(z.setPrimary(1,'zonetest'));
+  await mine(z.setZone(1,'zonetest',0,dnsRows,''));
+  const zone=await z.zoneFor(1,'zonetest');
+  assert.equal(zone.records.length,5);
+  assert.equal(zone.records[3].data,ethers.hexlify(textRecord[4]));
+  assert.equal(zone.records[4].priority,10n);
+  await assert.rejects(z.setZone.staticCall(1,'zonetest',0,[],''),/zone changed/);
+  await mine(nft.renewLoc('zonetest',{value}));
+  assert.ok((await z.zoneFor(1,'zonetest')).expires>zone.expires);
+  assert.deepEqual(Array.from(await z.namesOf([alice.address,bob.address])),['zonetest.loc','']);
+  await mine(nft.transferFrom(alice.address,bob.address,id));
+  assert.equal(await z.nameOf(alice.address),'');
+  assert.equal((await z.zoneFor(1,'zonetest')).records.length,0);
+  await mine(nft.connect(bob).transferFrom(bob.address,alice.address,id));
+  assert.equal(await z.nameOf(alice.address),'');
+  assert.equal((await z.zoneFor(1,'zonetest')).records.length,0);
+});
+
+test('V1 and identity names can set primary and zones without migration, with expiry checks', async()=>{
+  const z=await zoneContract();
+  await register('older');
+  await mine(z.setZone(1,'older',0,[apex],''));
+  await mine(z.setPrimary(1,'older'));
+  assert.equal(await z.nameOf(alice.address),'older.loc');
+  await mine(registrar.transferLoc('older',bob.address));
+  assert.equal(await z.nameOf(alice.address),'');
+  assert.equal((await z.zoneFor(1,'older')).records.length,0);
+  await mine(z.connect(bob).setZone(1,'older',1,[textRecord],''));
+  await mine(z.connect(bob).setPrimary(1,'older'));
+  await mine(z.setZone(0,'duo',0,[apex],''));
+  await mine(z.setPrimary(0,'duo'));
+  assert.equal(await z.nameOf(alice.address),'duo.nodeloc');
+  await rpc.request({method:'evm_increaseTime',params:[366*86400]});
+  await rpc.request({method:'evm_mine',params:[]});
+  assert.equal(await z.nameOf(bob.address),'');
+  await register('older',bob);
+  assert.equal((await z.zoneFor(1,'older')).records.length,0);
+  assert.equal(await z.nameOf(bob.address),'');
+  assert.equal((await z.zoneFor(0,'duo')).records.length,1);
+  await mine(z.clearPrimary());
+  await mine(z.setZone(0,'duo',1,[],''));
+  assert.equal(await z.nameOf(alice.address),'');
+  assert.equal((await z.zoneFor(0,'duo')).records.length,0);
+});
+
+test('record types, limits and CNAME exclusivity are enforced on chain',async()=>{
+  const z=await zoneContract();
+  await register('rules');
+  const alias=['',5,0,60,ethers.toUtf8Bytes('cdn.example.org')];
+  for(const rows of [[apex,apex],[apex,alias],[alias,apex],[['a..b',1,0,60,apex[4]]],
+    [['api',1,0,0,apex[4]]],[['',28,0,60,apex[4]]],[['',1,0,60,'0x12']],
+    [['',15,0,60,ethers.toUtf8Bytes('https://example.org')]],
+    [['',5,0,60,ethers.toUtf8Bytes('rules.loc')]],
+    [['',16,0,60,'0x'+'ff'.repeat(2049)]],[apex,['',1,0,30,'0xc0000202']],
+    [['',2,0,60,'0x01']],Array(25).fill(apex)]) {
+    await assert.rejects(z.setZone.staticCall(1,'rules',0,rows,''));
+  }
+  assert.equal((await z.zoneFor(1,'rules')).revision,0n);
+});
+
+test('Web3 gateway modes and old NFT cleanup never modify the next V1 lease', async()=>{
+  const z=await zoneContract();
+  const value=await registrar.priceOf('gateway');
+  await mine(nft.registerLocNFT('gateway',{value}));
+  const {id}=await nft.inspect(1,'gateway',alice.address);
+  await assert.rejects(z.setZone.staticCall(1,'gateway',0,[],'dns'),/apex IP/);
+  await assert.rejects(z.setZone.staticCall(1,'gateway',0,[],'javascript:bad'),/unsupported/);
+  const uri='ipns://example.org/home';
+  await mine(z.setZone(1,'gateway',0,[apex],uri));
+  assert.equal((await z.zoneFor(1,'gateway')).route,uri);
+  await rpc.request({method:'evm_increaseTime',params:[366*86400]});
+  await rpc.request({method:'evm_mine',params:[]});
+  await register('gateway',bob);
+  assert.equal((await z.zoneFor(1,'gateway')).route,'');
+  await mine(z.connect(bob).setZone(1,'gateway',1,[apex],'dns'));
+  await mine(z.connect(bob).setPrimary(1,'gateway'));
+  await mine(nft.expire(id));
+  assert.equal((await z.zoneFor(1,'gateway')).route,'dns');
+  assert.equal(await z.nameOf(bob.address),'gateway.loc');
+});
+
+test('wildcards, SRV, long TXT and private RDATA survive editing, control types cannot be stored',async()=>{
+  const z=await zoneContract();
+  await register('expanded');
+  const blob='0x'+'42'.repeat(2048);
+  const srv=['_chat._tcp',33,0,60,'0x0000000501bb03617069046c657a69036c6f6300'];
+  const raw=['*.dev',65400,0,30,'0x0123456789abcdef'];
+  const rows=[['*',1,0,60,apex[4]],srv,raw,['_domainkey',16,0,60,blob],['',15,0,60,'0x2e']];
+  await mine(z.setZone(1,'expanded',0,rows,''));
+  const result=await z.zoneFor(1,'expanded');
+  assert.deepEqual(result.records.map(x=>Array.from(x, v=>typeof v==='bigint'?Number(v):v)),rows);
+  const invalid=[
+    ...[0,41,128,249,250,251,252,253,254,255,65535].map(k=>[['',k,0,60,'0xabcd']]),
+    [['a.*',1,0,60,apex[4]]],[['*foo',1,0,60,apex[4]]],
+    [['',33,0,60,'0x1234']],[['',2,0,60,'0xc00c']],
+    [['',257,0,60,'0x000961']],[['',15,1,60,'0x2e']],
+    [['',15,0,60,'0x2e'],dnsRows[4]],
+    Array.from({length:7},(_,i)=>['r'+i,16,0,60,blob]),
+  ];
+  for(const records of invalid)await assert.rejects(z.setZone.staticCall(1,'expanded',1,records,''));
+  await mine(z.setZone(1,'expanded',1,[srv],''));
+  assert.equal((await z.zoneFor(1,'expanded')).records.length,1);
+});

@@ -16,6 +16,14 @@
 已注册/已认领的域名会打开状态页，设置了主页链接的会自动跳转。
 普通网站（example.com 等）照常解析，不受影响。
 
+## 可选的链上 DNS
+
+将 `nodeloc_dns.py` 和 `zone_records.py` 放在同一目录。按[部署指南](../frontend/DOMAIN-ZONE.md)核验合约，设置 `DOMAIN_NFT_ADDRESS` 为 NFT 主合约地址，并配置 `RPC_URL` 后重启。启动时会校验链 ID、原注册合约和解析合约的关联。
+
+支持子域名、泛解析、DNAME 重写、长 TXT、常见资源记录和自定义数字类型。新增类型以无压缩 RDATA 保存，详情见[类型表与限制](../frontend/DOMAIN-ZONE.md#支持的类型)。服务端缓存最多 30 秒，记录 TTL 还会受租期限制。根域没有 A、AAAA 或 CNAME 时，A 查询默认返回 `GATEWAY_IP`。未配置主合约时沿用原有的根域解析。
+
+域名配置按所有者地址和租期生效。允许查询 NS、SOA 和 DNSSEC 数据，不提供外部 NS 委派、区域传送、自动签名或信任链验证。
+
 ## 重要限制
 
 - **只有 HTTP，没有 HTTPS**：`.loc` / `.nodeloc` 不是 ICANN
@@ -32,7 +40,7 @@
 
 - `.loc` / `.nodeloc`：查链上注册合约
   （resolveLoc/locExpiry 并行查询 / resolveIdentity），
-  已注册缓存 300 秒、未注册缓存 30 秒。
+  默认 V1 模式下已注册缓存 300 秒、未注册缓存 30 秒。
 - 其他域名：转发 1.1.1.1 / 8.8.8.8 并行竞速取先回的
   （种子机实测中位延迟约 5ms / 9ms），结果缓存
   （尊重 TTL，封顶 300 秒），过期后 600 秒内先返回旧值

@@ -1,5 +1,6 @@
 // Render the React client against local, real contracts. Never use an injected external wallet.
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -117,7 +118,14 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
           'Timeout ' +
             check +
             ' ' +
-            ['#toast', '#move-note', '#queryResult', '#my-status']
+            [
+              '#toast',
+              '#move-note',
+              '#queryResult',
+              '#my-status',
+              '#zone-editor .z-footer',
+              '#zone-editor .warn',
+            ]
               .map((k) => $(k)?.textContent?.slice(0, 280))
               .join(' / '),
         );
@@ -126,8 +134,8 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   };
   function edit(sel, text) {
     const el = $(sel);
-    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(el, text);
-    el.dispatchEvent(new w.Event('input', { bubbles: true }));
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, text);
+    el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   }
   root.render(<Domains key="register" personal={false} preset="lezi.loc" />);
   await until(() => $('#registerBtn') && $('#accountInfo') && !$('#my-refresh').disabled);
@@ -135,7 +143,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   assert.equal(sent.length, 0);
   $('#registerBtn').click();
   await until(() => $('#recordLocUrl') && $('[data-manage="lezi.loc"]'));
-  assert.equal(document.activeElement.id, 'recordLocUrl');
+  await until(() => document.activeElement.id === 'recordLocUrl');
   edit('#recordLocUrl', 'https://example.org/hello');
   await until(() => !$('#recordLocBtn').disabled);
   $('#recordLocBtn').click();
@@ -183,19 +191,128 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   await until(() => !$('#recordLocBtn').disabled);
   $('#recordLocBtn').click();
   await until(
-    () => sent.length === 6 && $('#toast').textContent.includes('跳转 已确认') && $('#recordLocUrl'),
+    () =>
+      sent.length === 6 && $('#toast').textContent.includes('Web3 主页 已确认') && $('#transferLocTo'),
   );
-  assert.equal(await s.getRecord(1, 'lezi'), 'https://dweb.link/ipns/example.org/index.html');
+  const companion = new ethers.Contract(await nft.zone(), artifact.NodeLocZone.abi, alice);
+  assert.equal((await companion.zoneFor(1, 'lezi')).route, 'ipns://example.org/index.html');
+  assert.equal(await s.getRecord(1, 'lezi'), 'https://example.org/hello');
   edit('#transferLocTo', bob.address);
   await wait(30);
   $('#transferLocBtn').click();
   await until(() => sent.length === 7 && !$('#my-list').children.length);
   assert.equal((await nft.inspect(1, 'lezi', bob.address)).holder, bob.address);
   assert.equal(await s.getRecord(1, 'lezi'), '');
+  assert.equal((await companion.zoneFor(1, 'lezi')).route, '');
+  // Register a fresh name as ERC-721 with no migration transaction.
+  root.render(<Domains key="direct" personal preset="direct.loc" />);
+  await until(() => $('#registerNFT') && $('#accountInfo'));
+  $('#registerNFT').click();
+  await until(() => $('[data-zone="direct.loc"]') && $('#recordLocUrl'));
+  assert.equal(sent.length, 8);
+  assert.equal((await nft.inspect(1, 'direct', alice.address)).holder, alice.address);
+  const z = new ethers.Contract(await nft.zone(), artifact.NodeLocZone.abi, alice);
+  $('[data-zone="direct.loc"]').click();
+  await until(() => $('#set-primary'));
+  assert.equal($('#zone-editor [aria-pressed=true]').textContent, 'Web3');
+  $('#set-primary').click();
+  await until(() => $('#set-primary')?.textContent === '取消主域名');
+  assert.equal(await z.nameOf(alice.address), 'direct.loc');
+  $('#add-record').click();
+  await until(() => $('[aria-label="记录值 1"]'));
+  edit('[aria-label="记录值 1"]', '1.1.1.1');
+  edit('#content-uri', 'ipns://example.org/home');
+  await until(() => !$('#save-zone').disabled);
+  $('#save-zone').click();
+  await until(() => !$('#zone-editor') && sent.length === 10);
+  const zone = await z.zoneFor(1, 'direct');
+  assert.equal(zone.route, 'ipns://example.org/home');
+  assert.equal(zone.records[0].data, '0x01010101');
+
+  // Feed actual Solidity return bytes to the stdlib DNS decoder.
+  const raw = await p.call({
+    to: z.target,
+    data: z.interface.encodeFunctionData('zoneFor', [1, 'direct']),
+  });
+  const decoded = execFileSync(
+    'python3',
+    [
+      '-c',
+      'from zone_records import decode_zone; import sys; print(decode_zone(bytes.fromhex(sys.stdin.read()))[2][0][-1].hex())',
+    ],
+    { cwd: '../dns', input: raw.slice(2), encoding: 'utf8' },
+  );
+  assert.equal(decoded.trim(), '01010101');
+  const { gatewayProps } = await import('../../src/server/gateway.js');
+  const openGateway = async (host) => {
+    const res = {
+      setHeader(k, v) {
+        this[k] = v;
+      },
+    };
+    await gatewayProps({ req: { headers: { host }, method: 'GET' }, res });
+    assert.equal(res.statusCode, 302);
+    return res.Location;
+  };
+  assert.equal(await openGateway('direct.nloc.cc'), 'https://dweb.link/ipns/example.org/home');
+  const { primaryNames, searchOwner } = await import('../../src/server/identity.js');
+  const addr = alice.address.toLowerCase();
+  assert.equal(await searchOwner('direct.loc'), addr);
+  assert.deepEqual(await primaryNames({ rows: [{ from_addr: addr, to_addr: bob.address }] }), {
+    [addr]: 'direct.loc',
+  });
+
+  // Check the opt-in IP gateway in the same page, keeping subdomain records.
+  await until(() => $('[data-zone="direct.loc"]'));
+  $('[data-zone="direct.loc"]').click();
+  await until(() => $('#content-uri'));
+  assert.equal($('#content-uri').value, 'ipns://example.org/home');
+  $('[data-mode="dns"]').click();
+  await until(() => !$('#save-zone').disabled);
+  $('#add-record').click();
+  await until(() => $('[aria-label="记录值 2"]'));
+  edit('[aria-label="主机名 2"]', 'blog');
+  edit('[aria-label="记录值 2"]', '8.8.8.8');
+  $('#add-record').click();
+  await until(() => $('[aria-label="类型 3"]'));
+  edit('[aria-label="类型 3"]', 'SRV');
+  await until(() => $('[aria-label="类型 3"]').value === 'SRV');
+  edit('[aria-label="主机名 3"]', '_app._tcp');
+  edit('[aria-label="记录值 3"]', '0 5 80000 api.direct.loc');
+  await until(() => $('#save-zone').disabled && $('#zone-editor .warn')?.textContent.includes('65535'));
+  assert.equal(sent.length, 10);
+  edit('[aria-label="记录值 3"]', '0 5 443 api.direct.loc');
+  $('#add-record').click();
+  await until(() => $('[aria-label="类型 4"]'));
+  edit('[aria-label="类型 4"]', 'wire:29');
+  await until(() => $('[aria-label="类型编号 4"]')?.value === '29');
+  edit('[aria-label="类型 4"]', 'TYPE');
+  await until(() => $('[aria-label="类型编号 4"]'));
+  edit('[aria-label="类型编号 4"]', '65401');
+  edit('[aria-label="主机名 4"]', '*.lab');
+  edit('[aria-label="记录值 4"]', 'deadbeef');
+  await until(() => !$('#save-zone').disabled);
+  $('#save-zone').click();
+  await until(() => !$('#zone-editor') && sent.length === 11);
+  const updated = (await z.zoneFor(1, 'direct')).records;
+  assert.equal(updated[1].host, 'blog');
+  assert.equal(updated[2].kind, 33n);
+  assert.equal(updated[3].kind, 65401n);
+  assert.equal(updated[3].data, '0xdeadbeef');
+  await until(() => $('[data-zone="direct.loc"]'));
+  $('[data-zone="direct.loc"]').click();
+  await until(() => $('[aria-label="类型编号 4"]'));
+  assert.equal($('[aria-label="记录值 3"]').value, '0 5 443 api.direct.loc');
+  assert.equal($('[aria-label="记录值 4"]').value, '\\# 4 deadbeef');
+  $('#zone-editor .z-head button').click();
+  // A separate name avoids relying on the 15 s gateway cache.
+  await (await nft.registerLocNFT('iproute', { value: await r.priceOf('iproute') })).wait();
+  await (await z.setZone(1, 'iproute', 0, [['', 1, 0, 60, '0x01010101']], 'dns')).wait();
+  assert.equal(await openGateway('iproute.nloc.cc'), 'http://1.1.1.1/');
   $('#disconnectBtn').click();
   await until(() => $('#my-connect'));
   w.dispatchEvent(new w.Event('focus'));
   await wait(160);
   assert.ok(!$('#accountInfo'));
-  assert.equal(sent.length, 7);
+  assert.equal(sent.length, 11);
 });
