@@ -1,0 +1,33 @@
+:root{color-scheme:dark;--mint:#6de2c3;--line:#29413f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;color:#eef5f2;
+ font:16px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+ background:radial-gradient(ellipse at 50% 0,#12352f,transparent 65%),#0b1116}
+main{width:min(610px,calc(100% - 32px));padding:35px 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:20px;font-size:14px}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;color:#eef5f2;font-weight:750;letter-spacing:-.04em}
+.card{background:linear-gradient(135deg,#162b2e,#111b22 64%);border:1px solid var(--line);
+ border-radius:20px;padding:clamp(20px,5vw,38px);box-shadow:0 24px 70px #0003}
+.label{display:flex;gap:10px;align-items:center;font:600 12px ui-monospace,monospace;color:var(--mint);letter-spacing:.12em}
+.label:before{content:"";background:var(--mint);border-radius:50%;width:8px;height:8px;box-shadow:0 0 12px #6de2c390}
+h1{margin:16px 0 8px;font-size:clamp(27px,6vw,39px);line-height:1.18;letter-spacing:-.035em;overflow-wrap:anywhere}
+.sub{margin:0 0 20px;color:#c3d4d6}
+.row{overflow-wrap:anywhere;padding:10px 0;border-top:1px solid var(--line)}
+.note,.k,footer{color:#9dafb6;font-size:14px}
+.mono{font:14px/1.6 ui-monospace,Consolas,monospace}
+a{color:var(--mint);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+a:focus-visible{outline:2px solid #ffb260;outline-offset:4px}
+.btn{display:inline-flex;align-items:center;gap:16px;margin-top:10px;border-radius:10px;color:#0b2922;
+ padding:11px 20px;font-weight:650;background:var(--mint)}
+.btn:after{content:"→"}
+.btn:hover{text-decoration:none;background:#a6f3dd}
+footer{margin-top:20px;font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+ .card{animation:arrive .38s ease-out}
+ .btn:after{transition:transform .22s ease}
+ .btn:hover:after{transform:translateX(4px)}
+}
+#__next{display:contents}

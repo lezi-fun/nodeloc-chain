@@ -117,6 +117,7 @@ ETHERBASE=0x你的地址 THREADS=2 ./mine.sh
 | `mine.sh` / `start-node.sh` | 参数化挖矿/节点启动脚本 |
 | `join.md` | 加入说明（链参数 + 挖矿步骤的简版） |
 | `contracts/` | 域名注册/解析合约、测试与部署脚本 |
+| [`frontend/`](frontend/README.md) | Next.js 16 + React 19 版官网、域名管理、浏览器和网关，含独立索引器 |
 | `gateway/` | 域名解析网关（零依赖 Python，按 Host 查链上记录跳转） |
 | `explorer/` | 轻量区块浏览器（零依赖 Python + SQLite 索引） |
 | `web/` | 一键添加网络页、域名页、代币图标 |
