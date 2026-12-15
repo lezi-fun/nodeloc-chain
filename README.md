@@ -26,6 +26,7 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 | 域名注册合约 | `0xbbb6ced77842c01a820cc04c698723166ca3889c` |
 | 域名解析合约 | `0x10f01e288c4bbb4937b048cdc114df23b720aa8b` |
 | 域名解析网关 | `名字.nloc.cc`（.loc）/ `名字_nl.nloc.cc`（.nodeloc） |
+| 公共 DNS 服务器 | `156.254.7.27`（见下「公共 DNS」） |
 
 添加网络最简单：在钱包（MetaMask/OKX/Trust/TokenPocket 等）内置浏览器打开
 一键添加页点按钮。手动添加：网络名 NodeLoc，RPC 填上表地址，
@@ -109,6 +110,20 @@ ETHERBASE=0x你的地址 THREADS=2 ./mine.sh
 未设置时显示域名状态页（持有者、到期时间与设置引导）。
 跳转目标由域名持有者自行设置，请自行核对目标网址。
 
+### 公共 DNS
+
+我们提供一台公共 DNS 服务器，地址 **`156.254.7.27`**。
+把设备或路由器的 DNS 改成这个地址后：
+
+- `名字.loc` / `名字.nodeloc` 按链上注册记录解析，
+  浏览器直接打开 `http://名字.loc` 即可（未注册返回 NXDOMAIN）
+- 普通域名正常转发解析，可作为唯一 DNS 使用
+
+注意：`.loc` / `.nodeloc` 不是 ICANN 后缀，公共 CA 不签发证书，
+直达访问只能用 HTTP；需要 HTTPS 请用网关形式
+`名字.nloc.cc` / `名字_nl.nloc.cc`。
+DNS 服务端源码在 `dns/`，可自行部署。
+
 ## 目录说明
 
 | 路径 | 内容 |
@@ -121,6 +136,7 @@ ETHERBASE=0x你的地址 THREADS=2 ./mine.sh
 | `gateway/` | 域名解析网关（零依赖 Python，按 Host 查链上记录跳转） |
 | `explorer/` | 轻量区块浏览器（零依赖 Python + SQLite 索引） |
 | `web/` | 一键添加网络页、域名页、代币图标 |
+| `dns/` | 公共 DNS 服务器（.loc/.nodeloc 链上解析 + 普通域名转发） |
 
 合约编译注意：链只激活到 London，solc 必须加 `--evm-version paris`，
 否则字节码含 PUSH0 会部署失败。细节见 `contracts/README.md`。
