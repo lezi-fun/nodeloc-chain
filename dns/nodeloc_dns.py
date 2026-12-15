@@ -9,7 +9,8 @@
                      已注册且未过期 -> A 记录指向网关 IP
   - <label>.nodeloc  查 resolveIdentity，已认领 -> A 记录指向网关 IP
   - 未注册/已过期     -> NXDOMAIN
-  - 其他域名          -> 转发公共 DNS（1.1.1.1 / 8.8.8.8）并缓存，
+  - 其他域名          -> 转发公共 DNS（1.1.1.1 / 8.8.8.8 并行竞速）
+                         并缓存（stale-while-revalidate），
                          可当设备唯一 DNS 用
   - 已注册域名的 AAAA/其他类型 -> NOERROR 空应答（NODATA）
 
@@ -44,8 +45,12 @@ PORT = int(os.environ.get("PORT", "53"))
 UPSTREAMS = [s.strip() for s in
              os.environ.get("UPSTREAMS", "1.1.1.1,8.8.8.8").split(",")
              if s.strip()]
-UPSTREAM_TIMEOUT = 2.0       # 每个上游超时（秒），超时切换下一个
+UPSTREAM_TIMEOUT = 2.0       # 上游竞速总超时（秒）
+# 2026-12-15 种子机实测中位延迟：1.1.1.1 4.9ms、8.8.8.8 9.2ms
+# （尾部偶有 60-90ms）、223.5.5.5 23ms、114 35ms、9.9.9.9 35ms、
+# 119.29.29.29 61ms。默认取最快两个并行竞速，取先回的。
 FORWARD_CACHE_MAX_TTL = 300  # 转发缓存 TTL 封顶（秒）
+STALE_GRACE = 600            # 过期后 stale-while-revalidate 宽限（秒）
 FORWARD_CACHE_MAX = 10000    # 转发缓存条目上限
 MAX_RESPONSE = 8192          # 转发响应大小上限（字节），超限丢弃
 MAX_CONCURRENT = 128         # 同时处理的查询上限
@@ -53,9 +58,10 @@ MAX_CONCURRENT = 128         # 同时处理的查询上限
 LOCAL_SUFFIXES = {"local", "lan", "home", "internal", "intranet",
                   "corp", "onion", "invalid", "test", "example"}
 
-CACHE_TTL = 60
+CACHE_TTL_POSITIVE = 300     # 已注册域名链上查询缓存（秒）
+CACHE_TTL_NEGATIVE = 30      # 未注册缓存短一点，新注册尽快生效
 RPC_TIMEOUT = 5
-ANSWER_TTL = 60
+ANSWER_TTL = 300
 ZERO_ADDRESS = "0x" + "0" * 40
 LABEL_RE = re.compile(r"^[a-z0-9-]{3,32}$")
 RESERVED = {
@@ -150,21 +156,42 @@ def eth_call(selector, label):
 
 
 def lookup(namespace, label):
-    """返回 True=已注册有效，False=未注册/过期。带 60s 缓存。"""
+    """返回 True=已注册有效，False=未注册/过期。
+    正缓存 300s、负缓存 30s。"""
     key = (namespace, label)
     now = time.time()
     with _cache_lock:
         hit = _cache.get(key)
-        if hit and now - hit[0] < CACHE_TTL:
-            return hit[1]
+        if hit:
+            ttl = CACHE_TTL_POSITIVE if hit[1] else CACHE_TTL_NEGATIVE
+            if now - hit[0] < ttl:
+                return hit[1]
     if namespace == "loc":
-        raw = eth_call(SEL_RESOLVE_LOC, label)
+        # resolveLoc 与 locExpiry 并行查，冷查少一次 RPC 往返
+        out = {}
+
+        def call(name, selector):
+            try:
+                out[name] = eth_call(selector, label)
+            except Exception as exc:  # noqa: BLE001
+                out[name] = exc
+
+        threads = [threading.Thread(target=call, args=("holder",
+                                                       SEL_RESOLVE_LOC)),
+                   threading.Thread(target=call, args=("expiry",
+                                                       SEL_LOC_EXPIRY))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        for value in out.values():
+            if isinstance(value, Exception):
+                raise value
+        raw = out["holder"]
         holder = "0x" + raw[-20:].hex() if len(raw) >= 20 else ZERO_ADDRESS
-        valid = holder != ZERO_ADDRESS
-        if valid:
-            raw = eth_call(SEL_LOC_EXPIRY, label)
-            expiry = int.from_bytes(raw[-8:], "big") if raw else 0
-            valid = expiry > now
+        expiry = (int.from_bytes(out["expiry"][-8:], "big")
+                  if out["expiry"] else 0)
+        valid = holder != ZERO_ADDRESS and expiry > now
     else:
         raw = eth_call(SEL_RESOLVE_IDENTITY, label)
         holder = "0x" + raw[-20:].hex() if len(raw) >= 20 else ZERO_ADDRESS
@@ -331,8 +358,78 @@ def _edns_do_bit(data):
     return False
 
 
+_refreshing = set()
+_refreshing_lock = threading.Lock()
+
+
+def _race_upstreams(data):
+    """同时问所有上游，取先回的；UDP 截断时对胜出上游改走 TCP。"""
+    results = {}
+    done = threading.Event()
+
+    def ask(server):
+        try:
+            resp = _upstream_udp(server, data)
+            if len(resp) >= 4 and struct.unpack(">H", resp[2:4])[0] & 0x0200:
+                resp = _upstream_tcp(server, data)
+            results[server] = resp
+        except OSError:
+            results[server] = None
+        done.set()
+
+    threads = [threading.Thread(target=ask, args=(s,), daemon=True)
+               for s in UPSTREAMS]
+    for t in threads:
+        t.start()
+    deadline = time.time() + UPSTREAM_TIMEOUT + 1
+    while time.time() < deadline:
+        done.wait(max(0, deadline - time.time()))
+        done.clear()
+        for resp in results.values():
+            if resp:
+                return resp
+        if len(results) >= len(UPSTREAMS):
+            return None
+    return None
+
+
+def _fetch_and_cache(key, data):
+    resp = _race_upstreams(data)
+    if resp is None or len(resp) < 12 or len(resp) > MAX_RESPONSE:
+        return None
+    offsets = ttl_offsets(resp)
+    if offsets:
+        lifetime = min(min(ttl for _off, ttl in offsets),
+                       FORWARD_CACHE_MAX_TTL)
+        if lifetime > 0:
+            now = time.time()
+            with _fwd_cache_lock:
+                if len(_fwd_cache) >= FORWARD_CACHE_MAX:
+                    _fwd_cache.clear()
+                _fwd_cache[key] = (now, now + lifetime, resp, offsets)
+            resp = _rewrite_ttls(resp, offsets, 0)
+    return resp
+
+
+def _background_refresh(key, data):
+    with _refreshing_lock:
+        if key in _refreshing:
+            return
+        _refreshing.add(key)
+
+    def run():
+        try:
+            _fetch_and_cache(key, data)
+        finally:
+            with _refreshing_lock:
+                _refreshing.discard(key)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 def forward(data, txid, rd, question, qname="", qtype=0, qclass=1):
-    """普通域名转发到公共 DNS，带缓存。返回响应字节。"""
+    """普通域名转发到公共 DNS：缓存 + stale-while-revalidate +
+    上游并行竞速。返回响应字节。"""
     # 缓存 key 规范化（qname/qtype/qclass/RD/CD/DO），忽略 EDNS
     # cookie 等每查询随机字段，否则缓存永远不命中
     flags = struct.unpack(">H", data[2:4])[0]
@@ -342,35 +439,23 @@ def forward(data, txid, rd, question, qname="", qtype=0, qclass=1):
     now = time.time()
     with _fwd_cache_lock:
         hit = _fwd_cache.get(key)
-        if hit and now < hit[1]:
-            bump("cache_hit")
-            resp = _rewrite_ttls(hit[2], hit[3], now - hit[0])
-            return struct.pack(">H", txid) + resp[2:]
-    resp = None
-    for server in UPSTREAMS:
-        try:
-            resp = _upstream_udp(server, data)
-            # 上游 UDP 截断时改走 TCP 拿完整响应
-            if len(resp) >= 4 and struct.unpack(">H", resp[2:4])[0] & 0x0200:
-                resp = _upstream_tcp(server, data)
-            break
-        except OSError:
-            resp = None
-            continue
-    if resp is None or len(resp) < 12 or len(resp) > MAX_RESPONSE:
+    if hit and now < hit[1]:
+        bump("cache_hit")
+        resp = _rewrite_ttls(hit[2], hit[3], now - hit[0])
+        return struct.pack(">H", txid) + resp[2:]
+    if hit and now < hit[1] + STALE_GRACE:
+        # 过期宽限期内先返回旧值（TTL 给 30s），后台刷新
+        bump("cache_hit")
+        _background_refresh(key, data)
+        buf = bytearray(hit[2])
+        for off, _ttl in hit[3]:
+            buf[off:off + 4] = struct.pack(">I", 30)
+        return struct.pack(">H", txid) + bytes(buf[2:])
+    resp = _fetch_and_cache(key, data)
+    if resp is None:
         bump("upstream_fail")
         return build_response(txid, rd, SERVFAIL, question, [])
     bump("forwarded")
-    offsets = ttl_offsets(resp)
-    if offsets:
-        lifetime = min(min(ttl for _off, ttl in offsets),
-                       FORWARD_CACHE_MAX_TTL)
-        if lifetime > 0:
-            with _fwd_cache_lock:
-                if len(_fwd_cache) >= FORWARD_CACHE_MAX:
-                    _fwd_cache.clear()
-                _fwd_cache[key] = (now, now + lifetime, resp, offsets)
-            resp = _rewrite_ttls(resp, offsets, 0)
     return resp
 
 

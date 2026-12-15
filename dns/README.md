@@ -31,9 +31,12 @@
 零依赖 Python（`nodeloc_dns.py`），UDP+TCP 53。
 
 - `.loc` / `.nodeloc`：查链上注册合约
-  （resolveLoc/locExpiry / resolveIdentity），60 秒缓存。
-- 其他域名：转发 1.1.1.1 / 8.8.8.8（超时切换），结果缓存
-  （尊重 TTL，封顶 300 秒）。
+  （resolveLoc/locExpiry 并行查询 / resolveIdentity），
+  已注册缓存 300 秒、未注册缓存 30 秒。
+- 其他域名：转发 1.1.1.1 / 8.8.8.8 并行竞速取先回的
+  （种子机实测中位延迟约 5ms / 9ms），结果缓存
+  （尊重 TTL，封顶 300 秒），过期后 600 秒内先返回旧值
+  后台刷新（stale-while-revalidate）。
 - 防滥用：每源 IP 限速 50 查询/秒、拒绝 ANY 查询、UDP 响应
   截断 512 字节引导 TCP、响应大小与并发上限、本地后缀
   （.local/.lan/.onion 等）不转发。日志只记周期统计，
