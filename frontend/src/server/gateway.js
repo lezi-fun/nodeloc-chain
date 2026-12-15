@@ -1,3 +1,4 @@
+import { gatewayTarget } from '../lib/zone.js';
 import { createReader } from '../lib/domains.js';
 import { jsonRpc, ZERO, REGISTRAR, RESOLVER, NFT } from '../lib/network.js';
 import { parseName, validLabel, pointsToSelf, validHome } from '../lib/names.js';
@@ -35,7 +36,21 @@ async function lookup(domain) {
     ns ? reader.reg('locExpiry', [label]) : 0,
   ]);
   const expiry = Number(expires);
-  const record = holder !== ZERO && resolver ? await reader.res('getRecord', [ns, label]) : '';
+  let record = '',
+    badRoute = false,
+    validUntil = expiry;
+  if (holder !== ZERO) {
+    const config = nft ? await reader.zone('zoneFor', [ns, label]) : null;
+    if (config && config.holder.toLowerCase() !== holder) throw Error('Domain changed');
+    if (config?.expires) validUntil = Number(config.expires);
+    if (config?.route) {
+      try {
+        record = gatewayTarget(config.route, config.records, domain);
+      } catch {
+        badRoute = true;
+      }
+    } else if (resolver) record = await reader.res('getRecord', [ns, label]);
+  }
   // The V1 rate table is a display fallback only. Registration always uses the on-chain quote.
   const price =
     holder === ZERO && ns
@@ -43,7 +58,8 @@ async function lookup(domain) {
           .reg('priceOf', [label])
           .catch(() => BigInt({ 3: 1000, 4: 500 }[label.length] || 100) * 10n ** 18n)
       : null;
-  const invalid = !!record && (!validHome(record) || pointsToSelf(new URL(record).hostname, domain));
+  const invalid =
+    badRoute || (!!record && (!validHome(record) || pointsToSelf(new URL(record).hostname, domain)));
   const value = {
     holder,
     ns,
@@ -54,7 +70,7 @@ async function lookup(domain) {
   };
   if (cache.size >= 10000) cache.clear();
   cache.set(domain, {
-    until: Math.min(Date.now() + 15000, expiry && holder !== ZERO ? expiry * 1000 : Infinity),
+    until: Math.min(Date.now() + 15000, validUntil && holder !== ZERO ? validUntil * 1000 : Infinity),
     value,
   });
   return value;

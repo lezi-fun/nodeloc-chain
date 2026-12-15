@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import { number, units, reward, ago, time } from '../lib/format.js';
-import { Hash, Address, Table, Search, Pager, Status, Transactions } from './Common.jsx';
+import { Names, Hash, Address, Table, Search, Pager, Status, Transactions } from './Common.jsx';
 import Dashboard from './Dashboard.jsx';
 
 function Detail({ rows }) {
@@ -122,6 +122,13 @@ function Account(p) {
                   <span className="tag ok">{label}</span>{' '}
                 </>
               )}
+              {p.names?.[address] && (
+                <>
+                  <span className="tag ok" title="当前主域名">
+                    {p.names[address]}
+                  </span>{' '}
+                </>
+              )}
               <Hash value={address} />
             </>,
             true,
@@ -236,7 +243,9 @@ export default function Explorer(p) {
             <h1>{title}</h1>
           </>
         )}
-        <Content {...p} />
+        <Names.Provider value={p.names || {}}>
+          <Content {...p} />
+        </Names.Provider>
       </main>
       <footer className="foot">
         <div className="wrap">

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { number, short, intervals, time, ago, units, reward } from '../lib/format.js';
-import { Address, Search, Status } from './Common.jsx';
+import { Names, Address, Search, Status } from './Common.jsx';
 
 const icons = {
   block: 'M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5',
@@ -143,7 +143,14 @@ function Feed({ row: b, tx, now, fresh }) {
     </div>
   );
 }
-export function Activity({ data, previous }) {
+export function Activity(props) {
+  return (
+    <Names.Provider value={props.data.names || {}}>
+      <Feeds {...props} />
+    </Names.Provider>
+  );
+}
+function Feeds({ data, previous }) {
   return ['blocks', 'txs'].map((key, i) => {
     const label = i ? '交易' : '区块',
       title = '最新' + label,

@@ -17,10 +17,11 @@ function Editor({ item, actions, focus }) {
       input.current.focus({ preventScroll: true });
     }
   }, [focus]);
+  const nativeURI = NFT && /^(ipfs|ipns|ar):\/\//.test(value.trim());
   let hint, target;
   try {
     target = targetUrl(value, domain);
-    hint = '将写入 ' + target;
+    hint = nativeURI ? '原始 Web3 地址将上链，网关打开 ' + target : '将写入 ' + target;
   } catch (err) {
     hint = value.trim() ? err.message : '粘贴网站地址或 Web3 链接，即可预览最终地址。';
   }
@@ -28,6 +29,16 @@ function Editor({ item, actions, focus }) {
   function save(url) {
     if (url === '' && !confirm('确认清除 ' + domain + ' 的跳转？清除后网关会显示域名状态页。')) return;
     if (record === null && !confirm('未能读取旧地址。确认覆盖 ' + domain + ' 的跳转记录？')) return;
+    if (url && nativeURI) {
+      actions.submit({
+        item,
+        method: 'publishContent',
+        args: [ns, label, value.trim()],
+        description: '设置 ' + domain + ' 的 Web3 主页',
+        to: NFT,
+      });
+      return;
+    }
     actions.submit({
       item,
       method: 'setRecord',
@@ -66,9 +77,9 @@ function Editor({ item, actions, focus }) {
           className="primary"
           id={key + 'Btn'}
           onClick={() => save(target)}
-          disabled={!target || target === record || actions.pending}
+          disabled={!target || (!nativeURI && target === record) || actions.pending}
         >
-          保存跳转
+          {nativeURI ? '发布 Web3 主页' : '保存跳转'}
         </button>
         {record && (
           <button id={key + 'Clear'} disabled={actions.pending} onClick={() => save('')}>
@@ -83,7 +94,7 @@ function Editor({ item, actions, focus }) {
   );
 }
 
-function Record({ item, wallet, actions, move, mine, focus, connect }) {
+function Record({ item, wallet, actions, move, mine, focus, connect, openZone }) {
   const { domain, holder, record } = item;
   const gateway = gatewayUrl(domain);
   return (
@@ -96,7 +107,19 @@ function Record({ item, wallet, actions, move, mine, focus, connect }) {
           复制网关
         </Copy>
       </div>
-      {record === null ? (
+      {mine && NFT && (
+        <button className="zone-link" data-edit-zone={domain} onClick={() => openZone(item)}>
+          Web3 主页 · DNS 与子域名 · 主域名 →
+        </button>
+      )}
+      {item.route ? (
+        <p className="small">
+          网关当前使用 {item.route === 'dns' ? '根域 IP 跳转' : item.route}。
+          {mine ? '如需使用普通网址，请先切换到「主页链接」。' : ''}
+        </p>
+      ) : item.route === null ? (
+        <p className="warn">读取网关模式失败，请刷新后再操作。</p>
+      ) : record === null ? (
         <p className="warn">暂时读不到当前跳转，保存会覆盖原记录。</p>
       ) : record && validHome(record) ? (
         <p className="small">
@@ -115,7 +138,7 @@ function Record({ item, wallet, actions, move, mine, focus, connect }) {
           继续迁移 / 取回域名
         </button>
       ) : mine ? (
-        <Editor key={record} {...{ item, actions, focus }} />
+        !item.route && item.route !== null && <Editor key={record} {...{ item, actions, focus }} />
       ) : wallet.account ? (
         <p className="warn">请在钱包中切换到持有地址 {brief(holder)} 后设置跳转。</p>
       ) : (
@@ -178,15 +201,15 @@ export function Result(props) {
   const tag = mine ? '你持有' : free ? (ns ? '可注册' : '未认领') : ns ? '已注册' : '已认领';
   const fee = price === null ? '—' : units(price, 18, false);
   const transfer = ns ? 'transferLoc' : 'transferId';
-  async function pay() {
+  async function pay(asNFT = false) {
     if (price === null) return;
     const success = await actions.submit({
       item: free ? undefined : item,
-      method: free ? 'registerLoc' : 'renewLoc',
+      method: free ? (asNFT ? 'registerLocNFT' : 'registerLoc') : 'renewLoc',
       args: [label],
       value: price,
-      to: id ? NFT : REGISTRAR,
-      description: (free ? '抢注 ' : '续费 ') + domain,
+      to: id || asNFT ? NFT : REGISTRAR,
+      description: (free ? (asNFT ? '注册并铸造 NFT ' : '抢注 ') : '续费 ') + domain,
     });
     if (success && free) manage(domain, true);
   }
@@ -212,10 +235,25 @@ export function Result(props) {
               className="primary"
               id="registerBtn"
               disabled={actions.pending || price === null}
-              onClick={pay}
+              onClick={() => pay()}
             >
               抢注 {domain}（{fee} NLOC）
             </button>
+            {NFT && (
+              <>
+                <button
+                  className="zone-link"
+                  id="registerNFT"
+                  disabled={actions.pending || price === null}
+                  onClick={() => pay(true)}
+                >
+                  注册为 NFT · {fee} NLOC
+                </button>
+                <p className="small">
+                  任选一种。NFT 由专属合约持有原域名，钱包收到 ERC-721，仍需按年续费。铸造需要额外 Gas。
+                </p>
+              </>
+            )}
           </>
         ) : (
           <Claim {...props} />
@@ -242,7 +280,7 @@ export function Result(props) {
                   className="primary"
                   id="renewBtn"
                   disabled={actions.pending || price === null}
-                  onClick={pay}
+                  onClick={() => pay()}
                 >
                   续费 365 天（{fee} NLOC）
                 </button>

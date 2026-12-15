@@ -8,6 +8,7 @@ import { Result } from './Records';
 import { useWallet } from './useWallet';
 import { useActions } from './useActions';
 import { WalletPanel, Admin } from './WalletPanel';
+import ZoneManager from './ZoneManager';
 import { Migration, useMigration } from './Migration';
 
 function url(personal, query) {
@@ -73,7 +74,10 @@ export default function Domains({ personal, preset }) {
   const list = useOwned(account, revision, results);
   const { item, move } = useMigration({ personal, wallet, list, query: query.value });
   const focus = results.find((x) => x.holder === account);
-  const common = { wallet, notify, actions, move, manage };
+  const [dialog, setDialog] = useState(null);
+  const zoneItem = dialog?.session === wallet.session ? dialog?.item : null;
+  const openZone = (item) => setDialog({ item, session: wallet.session });
+  const common = { wallet, notify, actions, move, manage, openZone };
   function connect() {
     setQuery((q) => ({ ...q, focus: true }));
     wallet.open();
@@ -81,6 +85,7 @@ export default function Domains({ personal, preset }) {
   return (
     <>
       <Owned {...common} {...{ personal, list, refresh }} />
+      {zoneItem && <ZoneManager {...common} item={zoneItem} close={() => setDialog(null)} />}
       {item && <Migration {...common} item={item} />}
       <div className="tool-grid">
         <div className="column">

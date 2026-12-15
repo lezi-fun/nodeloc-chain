@@ -6,7 +6,7 @@
 - `alice.nloc.cc` → 解析 `alice.loc`（抢注名）
 - 兼容旧形式 `alice.nodeloc.lezi.chat` / `alice.loc.lezi.chat`；根域与 www 显示说明页
 
-行为：查注册合约得到持有者，再查 Resolver 合约的主页链接记录
+默认查注册合约得到持有者，再查 Resolver 合约的主页链接记录
 （`getRecord(uint8, string)`，0 = `.nodeloc`、1 = `.loc`；仅当记录
 设置者仍为当前持有者时才返回）。有有效链接则 302 跳转（正文注明
 目标由域名主人设置）；已注册但没设置链接、未认领、未注册、已过期
@@ -38,7 +38,7 @@ curl http://127.0.0.1:18081/healthz
 | `RPC_URL` | `http://127.0.0.1:8545` | 节点 JSON-RPC 地址，建议本机节点 |
 | `REGISTRAR_ADDRESS` | 现行注册合约 | 注册合约地址 |
 | `RESOLVER_ADDRESS` | 见下文 | Resolver 合约地址，显式留空只显示状态页 |
-| `DOMAIN_NFT_ADDRESS` | 空 | 已核验的 NodeLocDomainNFT 部署地址，用于显示迁移后的实际持有人 |
+| `DOMAIN_NFT_ADDRESS` | 空 | 已核验的新版 NodeLocDomainNFT 主合约地址，用于识别持有人和读取链上解析 |
 | `BIND` / `PORT` | `127.0.0.1` / `18081` | 监听地址与端口 |
 | `NAMES_URL` | `https://nloc.cc/names` | 状态页引导去的域名管理页 |
 | `EXPLORER_URL` | `https://explorer.nloc.cc` | 持有者地址链接的区块浏览器 |
@@ -65,9 +65,9 @@ WantedBy=multi-user.target
 
 默认使用 `contracts/deployment-resolver.json` 中的注册和解析合约。自定义注册合约需要显式配置配套的解析合约。设置 `RESOLVER_ADDRESS=` 可关闭跳转。升级时请检查旧服务配置是否仍指定了空值或全零占位地址。
 
-只在服务端缓存查询结果约 15 秒。状态页携带完整域名返回管理页，便于直接设置对应后缀的跳转。IPFS、IPNS 和 Arweave 内容由域名页转换为 HTTPS 地址后上链，网关沿用普通网页的跳转逻辑。
+只在服务端缓存查询结果约 15 秒。状态页携带完整域名返回管理页，便于直接设置对应后缀的跳转。默认 V1 模式下由域名页将 Web3 链接转换为 HTTPS 地址后上链。
 
-仅在启用 [ERC-721 域名迁移](../contracts/domain-nft/README.md) 时设置 `DOMAIN_NFT_ADDRESS`，与管理页使用同一地址。网关启动时核对注册及解析合约的绑定，若不一致则退出。配置生效后通过 `inspect` 查询持有人，跳转仍读取现有 Resolver。
+启用[链上解析](../frontend/DOMAIN-ZONE.md)时，`DOMAIN_NFT_ADDRESS` 与管理页使用同一主合约地址。保留相对于 `gateway.py` 的 `../dns/zone_records.py`。启动时检查 V1 合约和 `zone()` 的关联，配置不匹配则退出。网关通过 `inspect` 查询持有人，将原始 IPFS、IPNS 或 Arweave 指针转为 HTTPS 地址。选择「跟随 DNS」时只跳转至根域的公网 IP，不代理请求。没有设置上述方式时仍读取原 Resolver。
 
 ## Caddy 通配符示例
 

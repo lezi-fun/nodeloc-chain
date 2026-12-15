@@ -26,6 +26,10 @@ async function verify(provider, address, artifact, v1) {
       !await nft.supportsInterface('0x80ac58cd') || !await nft.supportsInterface('0x780e9d63')) {
     throw Error('Incorrect domain contract interfaces');
   }
+  const zone = new Contract(await nft.zone(), artifact.zone.abi, provider);
+  if ((await provider.getCode(zone.target)).toLowerCase() !== artifact.zone.runtime.toLowerCase() ||
+      await zone.source() !== getAddress(address)) throw Error('Unexpected DNS zone code or binding');
+  return zone.target;
 }
 
 function renderPage(source, address, v1) {
@@ -42,7 +46,8 @@ async function main() {
   const artifact = compile().NodeLocDomainNFT;
   const provider = new JsonRpcProvider(process.env.RPC_URL || 'https://rpc.nloc.cc');
   try {
-    await verify(provider, address, artifact, deployment);
+    const zone = await verify(provider, address, artifact, deployment);
+    console.log('Verified DNS zone', zone);
     const source = fs.readFileSync(path.join(__dirname, '../../web/names.html'), 'utf8');
     const page = renderPage(source, address, deployment);
     fs.mkdirSync(path.join(__dirname,'build'), {recursive:true});

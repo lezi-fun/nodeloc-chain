@@ -12,7 +12,7 @@
   - 其他域名          -> 转发公共 DNS（1.1.1.1 / 8.8.8.8 并行竞速）
                          并缓存（stale-while-revalidate），
                          可当设备唯一 DNS 用
-  - 已注册域名的 AAAA/其他类型 -> NOERROR 空应答（NODATA）
+  - 配置 DOMAIN_NFT_ADDRESS 后，按链上子域名和 A/AAAA/CNAME/TXT/MX 记录应答
 
 转发即开放解析器，防滥用措施：每源 IP 限速、拒绝 ANY 查询、
 UDP 响应截断 512 字节引导 TCP、响应大小与并发上限、本地后缀
@@ -35,6 +35,11 @@ import sys
 import threading
 import time
 import urllib.request
+
+if __package__:
+    from .zone_records import ZoneStore, wire_name, external_answers
+else:
+    from zone_records import ZoneStore, wire_name, external_answers
 
 RPC_URL = os.environ.get("RPC_URL", "http://127.0.0.1:8545")
 REGISTRAR_ADDRESS = os.environ.get(
@@ -139,6 +144,17 @@ def encode_string_arg(label):
     return _word(32) + _word(len(data)) + data + b"\x00" * pad
 
 
+def rpc(method, params):
+    data = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    req = urllib.request.Request(RPC_URL, data=data, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=RPC_TIMEOUT) as response:
+        return json.loads(response.read(70000))["result"]
+
+
+nft = os.environ.get("DOMAIN_NFT_ADDRESS", "").strip()
+zones = ZoneStore(nft, REGISTRAR_ADDRESS, rpc) if nft else None
+
+
 def eth_call(selector, label):
     body = json.dumps({
         "jsonrpc": "2.0", "id": 1, "method": "eth_call",
@@ -223,7 +239,10 @@ def parse_question(data):
             break
         if length > 63 or pos + 1 + length > len(data):
             return None
-        labels.append(data[pos + 1:pos + 1 + length])
+        part = data[pos + 1:pos + 1 + length]
+        if b'.' in part or pos + length - 10 > 255:
+            return None
+        labels.append(part)
         pos += 1 + length
     if pos + 4 > len(data):
         return None
@@ -459,6 +478,16 @@ def forward(data, txid, rd, question, qname="", qtype=0, qclass=1):
     return resp
 
 
+def follow_external(name, kind):
+    if name.split(".")[-1] in LOCAL_SUFFIXES | {"loc", "nodeloc"}:
+        return []
+    txid = int.from_bytes(os.urandom(2), "big")
+    question = wire_name(name) + struct.pack(">HH", kind, 1)
+    query = struct.pack(">HHHHHH", txid, 0x0100, 1, 0, 0, 0) + question
+    reply = forward(query, txid, True, question, name, kind, 1)
+    return external_answers(reply, txid, name, kind)
+
+
 def handle_query(data):
     parsed = parse_question(data)
     if parsed is None:
@@ -470,6 +499,12 @@ def handle_query(data):
     parts = qname.split(".") if qname else []
     if parts and parts[-1] in ("loc", "nodeloc"):
         bump("local")
+        if zones:
+            try:
+                code, answers = zones.answer(qname, qtype, GATEWAY_IP, follow_external)
+                return build_response(txid, rd, code, question, answers)
+            except Exception:
+                return build_response(txid, rd, SERVFAIL, question, [])
         if len(parts) != 2:
             return build_response(txid, rd, NXDOMAIN, question, [])
         label, namespace = parts
@@ -577,6 +612,8 @@ def _tcp_conn(conn, addr):
 
 
 def main():
+    if zones:
+        print("NodeLoc DNS zone", zones.contract(), flush=True)
     udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     udp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     udp.bind((BIND, PORT))

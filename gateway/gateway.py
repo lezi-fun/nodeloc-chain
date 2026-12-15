@@ -23,6 +23,9 @@ returns (string)，namespace 0 = .nodeloc，1 = .loc；仅当记录设置者
 仍为域名当前持有者时返回 URL，否则返回空串。
 """
 import html
+import ipaddress
+from pathlib import Path
+from urllib.parse import quote
 import http.client
 import json
 import os
@@ -89,7 +92,12 @@ ROOT_HOSTS = {"nloc.cc", "www.nloc.cc"}
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
 
+ZONE_ADDRESS = ""
+zone_codec = None
+
+
 def _check_config():
+    global ZONE_ADDRESS, zone_codec
     if not ADDRESS_RE.match(REGISTRAR_ADDRESS):
         raise SystemExit(f"REGISTRAR_ADDRESS 不是合法地址: {REGISTRAR_ADDRESS!r}")
     if RESOLVER_ADDRESS and not ADDRESS_RE.match(RESOLVER_ADDRESS):
@@ -100,6 +108,16 @@ def _check_config():
         if (decode_address(eth_call(DOMAIN_NFT_ADDRESS, "0x2b20e397")) != REGISTRAR_ADDRESS.lower()
                 or decode_address(eth_call(DOMAIN_NFT_ADDRESS, "0x04f3bcec")) != RESOLVER_ADDRESS.lower()):
             raise SystemExit("NFT 合约关联的注册或解析合约与本地配置不一致")
+        zone = decode_address(eth_call(DOMAIN_NFT_ADDRESS, "0xf310b985"))
+        if decode_address(eth_call(zone, "0x67e828bf")) != DOMAIN_NFT_ADDRESS.lower():
+            raise SystemExit("DNS 合约绑定错误")
+        # Only deployments with an enabled zone need the shared ABI decoder.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dns"))
+        try:
+            import zone_records as codec
+        finally:
+            sys.path.pop(0)
+        ZONE_ADDRESS, zone_codec = zone, codec
     for name, url in (("NAMES_URL", NAMES_URL), ("EXPLORER_URL", EXPLORER_URL)):
         if urlparse(url).scheme not in ("http", "https"):
             raise SystemExit(f"{name} 必须是 http/https 地址: {url!r}")
@@ -186,10 +204,10 @@ def decode_uint(raw):
     return int.from_bytes(raw[:32], "big")
 
 
-def decode_string(raw):
+def decode_string(raw, field=0):
     if len(raw) < 64:
         raise RpcError("string 返回长度不足")
-    offset = int.from_bytes(raw[:32], "big")
+    offset = int.from_bytes(raw[field:field + 32], "big")
     if offset + 32 > len(raw):
         raise RpcError("string 偏移越界")
     length = int.from_bytes(raw[offset:offset + 32], "big")
@@ -214,6 +232,43 @@ _cache = {}
 _cache_lock = threading.Lock()
 
 
+def zone_target(route, rows):
+    if route == "dns":
+        for kind in (1, 28):
+            for host, rtype, _priority, _ttl, data in rows:
+                if host or rtype != kind:
+                    continue
+                ip = ipaddress.ip_address(data)
+                if (not ip.is_global or ip.is_multicast or ip.is_reserved or
+                        (ip.version == 6 and (ip not in ipaddress.ip_network("2000::/3")
+                                              or ip.sixtofour or ip.teredo))):
+                    continue
+                return f"http://{ip}/" if kind == 1 else f"http://[{ip}]/"
+        raise ValueError("no public apex address")
+    m = re.fullmatch(r"(ipns|ipfs|ar)://([^/?#]+)(.*)", route)
+    if not m or re.search(r'[\x00-\x1f\x7f\\]', route):
+        raise ValueError("bad Web3 URI")
+    scheme, key, path = m.groups()
+    cid = re.fullmatch(r"Qm[1-9A-HJ-NP-Za-km-z]{44}|[bB][a-zA-Z2-7]{20,120}|z[1-9A-HJ-NP-Za-km-z]{20,120}", key)
+    if scheme == "ar":
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{43}", key):
+            raise ValueError("bad Arweave ID")
+    elif scheme == "ipfs":
+        if not cid:
+            raise ValueError("bad CID")
+    elif not cid and not re.fullmatch(r"[kK][a-zA-Z0-9]{20,120}|12D3KooW[1-9A-HJ-NP-Za-km-z]{44}", key):
+        if len(key) > 253 or "." not in key or not all(
+                re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", part)
+                for part in key.split(".")):
+            raise ValueError("bad IPNS name")
+    for part in re.split(r"[?#]", path)[0].split("/"):
+        if (re.sub("%2e", ".", part.lower()) in (".", "..") or
+                re.search("%2f|%5c", part.lower())):
+            raise ValueError("bad path")
+    base = "https://arweave.net/" if scheme == "ar" else f"https://dweb.link/{scheme}/"
+    return base + key + quote(path, safe="/:@-._~!$&'()*+,;=%?#[]")
+
+
 def lookup(namespace, label):
     """返回 dict(holder, expiry, price_wei, record_url, record_invalid)。
 
@@ -236,6 +291,7 @@ def lookup(namespace, label):
 
     record_url = ""
     record_invalid = False
+    cache_until = now + CACHE_TTL
     if holder != ZERO_ADDRESS and RESOLVER_ADDRESS:
         ns_id = 0 if namespace == "nodeloc" else 1
         if DOMAIN_NFT_ADDRESS:
@@ -245,10 +301,26 @@ def lookup(namespace, label):
                 raise RpcError("NFT 合约返回长度异常")
             # Migrated names are held by a vault in V1. Show the ERC-721 owner.
             holder = decode_address(info)
-        raw = eth_call(RESOLVER_ADDRESS,
-                       SEL_GET_RECORD
-                       + encode_uint8_string_args(ns_id, label).hex())
-        url = decode_string(raw)
+        args = encode_uint8_string_args(ns_id, label).hex()
+        route = ""
+        if ZONE_ADDRESS:
+            raw = eth_call(ZONE_ADDRESS, "0xe54354dd" + args)
+            if decode_address(raw) != holder:
+                raise RpcError("域名状态已变化")
+            try:
+                _, end, rows = zone_codec.decode_zone(raw)
+                if end:
+                    cache_until = min(cache_until, end)
+                route = decode_string(raw, 128)
+            except ValueError as err:
+                raise RpcError("DNS 合约返回格式错误") from err
+        if route:
+            try:
+                url = zone_target(route, rows)
+            except ValueError:
+                url, record_invalid = "", True
+        else:
+            url = decode_string(eth_call(RESOLVER_ADDRESS, SEL_GET_RECORD + args))
         if url:
             if valid_record_url(url) and not points_to_self(url, namespace, label):
                 record_url = url
@@ -275,7 +347,7 @@ def lookup(namespace, label):
     with _cache_lock:
         if len(_cache) > 10000:
             _cache.clear()
-        _cache[key] = (now + CACHE_TTL, result)
+        _cache[key] = (min(cache_until, expiry) if expiry and holder != ZERO_ADDRESS else cache_until, result)
     return result
 
 

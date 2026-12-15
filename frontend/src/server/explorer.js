@@ -1,3 +1,5 @@
+import { primaryNames, searchOwner } from './identity.js';
+import { parseName } from '../lib/names.js';
 import { getDb, nodeRpc, status } from './db.js';
 import { ADDRESS, HASH } from '../lib/network.js';
 import { heightKey, number } from '../lib/format.js';
@@ -20,13 +22,15 @@ let cache,
   expires = 0;
 async function snapshot() {
   const tip = await nodeRpc('eth_blockNumber').catch(() => null);
-  return {
+  const data = {
     tip: tip == null ? null : Number(tip),
     total: status().total_txs,
     now: Math.floor(Date.now() / 1000),
     blocks: all('SELECT hash,number,timestamp,miner,tx_count FROM blocks ORDER BY number DESC LIMIT 31'),
     txs: all('SELECT ' + fields + ' FROM txs' + recent + ' LIMIT 10'),
   };
+  data.names = await primaryNames(data);
+  return data;
 }
 export function overview() {
   if (!cache || Date.now() >= expires) {
@@ -64,6 +68,17 @@ async function load(kind, { query, params }) {
     };
   if (kind === 'search') {
     const term = first(query.q).trim().toLowerCase();
+    const domain = parseName(term);
+    if (domain?.explicit) {
+      try {
+        const holder = await searchOwner(domain.domain);
+        return holder
+          ? { location: '/address/' + holder }
+          : invalid('搜索', '该域名未注册、已到期或正在迁移。', 404);
+      } catch {
+        return invalid('搜索', '节点暂不可用，请稍后重试。', 502);
+      }
+    }
     if (ADDRESS.test(term)) return { location: '/address/' + term };
     if (HASH.test(term)) {
       let tx = one('SELECT 1 FROM txs WHERE hash=?', term);
@@ -73,7 +88,10 @@ async function load(kind, { query, params }) {
     }
     const n = heightKey(term);
     if (n !== null) return { location: '/block/' + n };
-    return invalid('搜索', '没认出这个查询，请输入地址（0x + 40 位）、交易哈希（0x + 64 位）或区块号。');
+    return invalid(
+      '搜索',
+      '没认出这个查询，请输入 .loc 或 .nodeloc 域名、地址（0x + 40 位）、交易哈希（0x + 64 位）或区块号。',
+    );
   }
   if (kind === 'block') {
     const hash = HASH.test(key);
@@ -167,7 +185,8 @@ export async function explorerProps(ctx, kind) {
     const result = await load(kind, ctx);
     if (result.location) return { redirect: { destination: result.location, statusCode: 302 } };
     if (result.code) res.statusCode = result.code;
-    return { props: { kind, root, ...result } };
+    const names = result.data ? {} : await primaryNames(result);
+    return { props: { kind, root, ...result, names } };
   } catch (err) {
     console.error('Explorer:', err.message);
     res.statusCode = 500;

@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { rpc, request, ADDRESS, HASH, REGISTRAR, RESOLVER, NFT, ZERO } from '../../lib/network';
-import { registrar, resolver, wrapper, domains, typedVoucher, read } from '../../lib/domains';
+import { registrar, resolver, wrapper, domains, typedVoucher, read, zoneABI } from '../../lib/domains';
 
 export function useActions(wallet, notify, refresh) {
   const { session, current, account, ready } = wallet;
@@ -44,6 +44,15 @@ export function useActions(wallet, notify, refresh) {
         )
           throw Error('域名状态变化，请刷新后重试。');
       }
+      // A Web3 URI pasted in the quick editor must keep all existing DNS rows.
+      if (method === 'publishContent') {
+        const currentZone = await domains.zone('zoneFor', [item.ns, item.label]);
+        if (currentZone.route) throw Error('网关方式已有变化，请打开解析管理核对。');
+        const records = Array.from(currentZone.records, (r) => Array.from(r));
+        args = [item.ns, item.label, currentZone.revision, records, args[2]];
+        method = 'setZone';
+        to = await domains.zoneAddress();
+      }
       if (method === 'setRecord' && (await domains.res('registrar')).toLowerCase() !== REGISTRAR)
         throw Error('解析合约与注册合约不匹配。');
       if (method.startsWith('transfer') && NFT) {
@@ -64,7 +73,31 @@ export function useActions(wallet, notify, refresh) {
         } else if (address === NFT || (await domains.token('isVault', [address])))
           throw Error('请通过「我的」迁移，不要手动转让给接收合约。');
       }
-      const abi = to === REGISTRAR ? registrar : to === RESOLVER ? resolver : wrapper;
+      if (
+        NFT &&
+        (method.startsWith('transfer') || method === 'safeTransferFrom') &&
+        args[1] === (await domains.zoneAddress())
+      )
+        throw Error('不能将域名转给 DNS 合约。');
+      const zoneWrite = ['setZone', 'setPrimary', 'clearPrimary'].includes(method);
+      if (zoneWrite) {
+        if (!item || item.deposited || to !== (await domains.zoneAddress()))
+          throw Error('DNS 合约异常。');
+        const walletRPC = (m, p) => request(session.p, m, p);
+        const linked = await read(walletRPC, wrapper, NFT, 'zone');
+        if (linked.toLowerCase() !== to) throw Error('钱包与页面的 DNS 合约不一致。');
+        if (method === 'setZone') {
+          const live = await domains.zone('zoneFor', [item.ns, item.label]);
+          if (live.revision !== args[2]) throw Error('解析配置已变更，请重新打开后编辑。');
+        }
+      }
+      const abi = zoneWrite
+        ? zoneABI
+        : to === REGISTRAR
+          ? registrar
+          : to === RESOLVER
+            ? resolver
+            : wrapper;
       const data = abi.encodeFunctionData(method, args);
       await ready();
       if (!stillOpen() || current.current !== session) throw Error('账户或页面已切换。');
@@ -118,7 +151,10 @@ export function useActions(wallet, notify, refresh) {
     if (address === NFT || address === item.receiver)
       return notify('请使用「我的」中的迁移入口。', 'warn');
     const note = nft ? ' 的 NFT 和域名控制权一并转给 ' : ' 转让到 ';
-    if (!confirm('确认将 ' + item.domain + note + address + '？跳转将清除，转出后无法撤回。')) return;
+    const warning = nft
+      ? '跳转、主域名与 DNS 记录将失效。'
+      : '旧设置将暂停生效。如果域名转回原钱包，未清除的设置可能恢复。建议先清除不再使用的记录。';
+    if (!confirm('确认将 ' + item.domain + note + address + '？' + warning + '转出后无法撤回。')) return;
     return submit({
       item,
       method: nft ? 'safeTransferFrom' : item.ns ? 'transferLoc' : 'transferIdentity',
