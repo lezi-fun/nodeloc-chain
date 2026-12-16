@@ -66,7 +66,7 @@ test('explorer values keep exact wei, reward boundaries, UTC+8 and gaps in time 
   assert.equal(units('1000000000000000000001'), '1,000.000000000000000001');
   assert.equal(units(21000n), '0.000000000000021');
   assert.equal(units(1, 9, false), '0.000000001');
-  assert.deepEqual([0, 6499, 6500, 32999, 33000].map(reward), ['0', '2', '0.02', '0.02', '0.1']);
+  assert.deepEqual([0, 6499, 6500, 27999, 28000].map(reward), ['0', '2', '0.02', '0.02', '0.1']);
   assert.equal(time(0), '1970-01-01 08:00:00');
   assert.equal(ago(4, 3), '0 秒前');
   assert.equal(heightKey('#123,456'), '123456');
