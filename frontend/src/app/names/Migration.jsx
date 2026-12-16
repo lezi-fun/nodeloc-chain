@@ -2,7 +2,8 @@
 import { id } from 'ethers';
 import { useState, useEffect, useRef } from 'react';
 import { domains } from '../../lib/domains';
-import { EXPLORER, NFT, REGISTRAR, ZERO, watchNFT, watchHint } from '../../lib/network';
+import { NFT, REGISTRAR, ZERO, watchNFT, watchHint } from '../../lib/network';
+import TransactionStatus from './TransactionStatus';
 
 export function useMigration({ personal, wallet, list, query }) {
   const [open, setOpen] = useState(null);
@@ -41,7 +42,7 @@ export function Migration({ item, move, actions, wallet, notify }) {
   const step = id ? 4 : deposited ? 3 : receiver === ZERO ? 1 : 2;
   const action = ['', '创建专属接收合约', '确认转入域名', '铸造 NFT', '销毁并转回'][step];
   const show = (text, kind, hash) => {
-    if (dialog.current?.open) setNote({ text, hash });
+    if (dialog.current?.open) setNote({ text, kind, hash });
     else notify(text, kind, hash);
   };
   useEffect(() => {
@@ -121,18 +122,15 @@ export function Migration({ item, move, actions, wallet, notify }) {
       <p className="mono" style={{ whiteSpace: 'pre-line' }} id="move-address">
         {'当前账户 ' + account + '\nNFT 合约 ' + NFT + (step === 1 ? '' : '\n专属接收合约 ' + receiver)}
       </p>
-      <p role="status" id="move-note" className="warn">
-        {note?.text ??
-          (step === 3
-            ? '旧域名已转入。铸造前仍可取回。'
-            : step === 2
-              ? '请核对接收地址。不要把域名直接转给 NFT 合约。'
-              : '')}
-        {note?.hash && (
-          <a target="_blank" rel="noopener" href={EXPLORER + '/tx/' + note.hash}>
-            查看交易 ↗
-          </a>
-        )}
+      <p role="status" id="move-note" className={note?.kind || 'warn'}>
+        <TransactionStatus kind={note?.kind} hash={note?.hash}>
+          {note?.text ??
+            (step === 3
+              ? '旧域名已转入。铸造前仍可取回。'
+              : step === 2
+                ? '请核对接收地址。不要把域名直接转给 NFT 合约。'
+                : '')}
+        </TransactionStatus>
       </p>
       <div className="dialog-actions">
         <button id="move-cancel" type="button" autoFocus onClick={() => move(null)}>

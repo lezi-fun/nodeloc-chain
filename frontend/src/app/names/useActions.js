@@ -101,7 +101,7 @@ export function useActions(wallet, notify, refresh) {
       const data = abi.encodeFunctionData(method, args);
       await ready();
       if (!stillOpen() || current.current !== session) throw Error('账户或页面已切换。');
-      report('正在请求钱包确认：' + description + '…');
+      report('正在请求钱包确认：' + description + '…', 'signing');
       hash = await request(session.p, 'eth_sendTransaction', [
         { from: account, to, value: '0x' + value.toString(16), data },
       ]);
@@ -109,7 +109,8 @@ export function useActions(wallet, notify, refresh) {
         hash = null;
         throw Error('钱包未返回有效交易哈希。');
       }
-      report('已发送 ' + description + '，正在等待链上确认。', '', hash);
+      if (current.current !== session) return false;
+      report('已发送，等待确认 · ' + description, 'pending', hash);
       const deadline = Date.now() + 120000;
       let receipt;
       do {
