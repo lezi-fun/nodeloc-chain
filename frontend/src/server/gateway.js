@@ -88,7 +88,7 @@ export async function gatewayProps({ req, res }) {
   const names = httpURL(process.env.NAMES_URL || 'https://nloc.cc/names');
   const common = {
     names: names.href,
-    explorer: httpURL(process.env.EXPLORER_URL || 'https://explorer2.nloc.cc').origin,
+    explorer: httpURL(process.env.EXPLORER_URL || 'https://explorer.nloc.cc').origin,
   };
   function error(code, title, heading, message, button = false) {
     res.statusCode = code;

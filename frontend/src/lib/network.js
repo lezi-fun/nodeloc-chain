@@ -1,11 +1,11 @@
 export const CHAIN_ID = 20261212;
-export const EXPLORER = process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer2.nloc.cc';
+export const EXPLORER = process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer.nloc.cc';
 export const CHAIN = {
   chainId: '0x135295c',
   chainName: 'NodeLoc',
   nativeCurrency: { name: 'NLOC', symbol: 'NLOC', decimals: 18 },
   rpcUrls: ['https://rpc.nloc.cc'],
-  blockExplorerUrls: ['https://explorer2.nloc.cc'],
+  blockExplorerUrls: ['https://explorer.nloc.cc'],
   iconUrls: ['https://nloc.cc/icon.png'],
 };
 export const ADDRESS = /^0x[0-9a-f]{40}$/i;

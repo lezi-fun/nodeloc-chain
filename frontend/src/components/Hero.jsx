@@ -109,7 +109,7 @@ export default function Hero() {
           </div>
         </form>
         <div className="actions">
-          <a className="btn" href={process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer2.nloc.cc'}>
+          <a className="btn" href={process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer.nloc.cc'}>
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12L3 7m9 5 9-5M7.5 4.5l9 5" />
             </svg>

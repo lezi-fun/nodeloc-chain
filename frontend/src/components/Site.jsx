@@ -1,4 +1,4 @@
-const explorer = process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer2.nloc.cc';
+const explorer = process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer.nloc.cc';
 export default function Site({ section, personal = false, children }) {
   return (
     <div className={personal ? 'personal' : undefined}>
