@@ -45,11 +45,17 @@ curl --head -H 'Host: lezi.nloc.cc' http://127.0.0.1:3000/
 
 在 `frontend/` 中运行。不要把本地导航示例中的 localhost 链接带入生产构建。
 
+生产站（nloc.cc）的 NFT 合约已部署，**每台生产源站构建时必须带 `NEXT_PUBLIC_DOMAIN_NFT_ADDRESS`**。把它持久化写在各源站的 `frontend/.env.production`（已被 `.gitignore` 忽略，不要提交该文件）：
+
 ```sh
+echo 'NEXT_PUBLIC_DOMAIN_NFT_ADDRESS=0x11e131876006C63b44a2869dfAF7C482b4ce61C9' > .env.production
 npm ci
 npm run build
+grep -ri 11e131876006c63b44a2869dfaf7c482b4ce61c9 .next/static   # 必须有命中
 npm start -- -H 127.0.0.1 -p 3000
 ```
+
+`NEXT_PUBLIC_*` 在构建时写入静态 JS，只在运行时设置 `DOMAIN_NFT_ADDRESS`（如 systemd 环境变量）不会启用浏览器端的 NFT 迁移：前端包里的 NFT 地址为空，迁移入口被隐藏，页面显示「NFT 迁移尚未启用」。同步/部署前端时不要删除或覆盖源站的 `.env.production`。
 
 - 反向代理将官网、浏览器和网关请求连同原始 `Host` 转发到该服务，包括静态资源和 API。保留 `rpc.nloc.cc` 的独立节点上游。通配符 DNS 和 HTTPS 证书由原有代理管理。
 - 试运行可以直接使用默认独立数据库。复用原 Python 浏览器索引时，先备份数据库并保留 WAL 中的已提交数据。可用 SQLite 的备份功能复制至单独目录，再将两个进程的 `DB_PATH` 指向该副本。每个数据库只启动一个索引器。原 Python 服务仍在写同一库时，无需启动 Node 索引器。
@@ -67,7 +73,7 @@ npm start -- -H 127.0.0.1 -p 3000
 | `NEXT_PUBLIC_SITE_URL`、`NEXT_PUBLIC_EXPLORER_URL` | 官网与浏览器链接，默认分别为 `https://nloc.cc`、`https://explorer.nloc.cc`，不带结尾斜杠 |
 | `NAMES_URL`、`EXPLORER_URL` | 网关的管理页和浏览器链接，默认 `https://nloc.cc/names`、`https://explorer.nloc.cc` |
 | `NEXT_PUBLIC_REGISTRAR_ADDRESS`、`NEXT_PUBLIC_RESOLVER_ADDRESS` | 默认使用仓库已部署的 V1 注册和解析合约 |
-| `NEXT_PUBLIC_DOMAIN_NFT_ADDRESS` | 可选，默认关闭。仅在已部署、已验证的环境开启 |
+| `NEXT_PUBLIC_DOMAIN_NFT_ADDRESS` | 本地可选、默认关闭；生产站已部署 NFT，构建时必须设置（见上），否则迁移入口隐藏并显示「尚未启用」 |
 | `REGISTRAR_ADDRESS`、`RESOLVER_ADDRESS`、`DOMAIN_NFT_ADDRESS` | 网关兼容的服务端配置。未覆盖时沿用前端合约配置，单独更换注册合约时请同时指定对应解析合约 |
 
 `NEXT_PUBLIC_*` 在构建时写入公开的客户端代码，修改后需重新构建。不要填写私钥、助记词或私有令牌。钱包添加网络使用原站公布的网络参数。
