@@ -206,8 +206,9 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   assert.equal((await companion.zoneFor(1, 'lezi')).route, '');
   // Register a fresh name as ERC-721 with no migration transaction.
   root.render(<Domains key="direct" personal preset="direct.loc" />);
-  await until(() => $('#registerNFT') && $('#accountInfo'));
-  $('#registerNFT').click();
+  await until(() => $('#registerBtn') && $('#accountInfo'));
+  assert.equal($('#registerNFT'), null);
+  $('#registerBtn').click();
   await until(() => $('[data-zone="direct.loc"]') && $('#recordLocUrl'));
   assert.equal(sent.length, 8);
   assert.equal((await nft.inspect(1, 'direct', alice.address)).holder, alice.address);

@@ -201,15 +201,15 @@ export function Result(props) {
   const tag = mine ? '你持有' : free ? (ns ? '可注册' : '未认领') : ns ? '已注册' : '已认领';
   const fee = price === null ? '—' : units(price, 18, false);
   const transfer = ns ? 'transferLoc' : 'transferId';
-  async function pay(asNFT = false) {
-    if (price === null) return;
+  async function pay() {
+    if (price === null || (free && !NFT)) return;
     const success = await actions.submit({
       item: free ? undefined : item,
-      method: free ? (asNFT ? 'registerLocNFT' : 'registerLoc') : 'renewLoc',
+      method: free ? 'registerLocNFT' : 'renewLoc',
       args: [label],
       value: price,
-      to: id || asNFT ? NFT : REGISTRAR,
-      description: (free ? (asNFT ? '注册并铸造 NFT ' : '抢注 ') : '续费 ') + domain,
+      to: free || id ? NFT : REGISTRAR,
+      description: (free ? '抢注并铸造 NFT ' : '续费 ') + domain,
     });
     if (success && free) manage(domain, true);
   }
@@ -234,26 +234,16 @@ export function Result(props) {
             <button
               className="primary"
               id="registerBtn"
-              disabled={actions.pending || price === null}
+              disabled={actions.pending || price === null || !NFT}
               onClick={() => pay()}
             >
               抢注 {domain}（{fee} NLOC）
             </button>
-            {NFT && (
-              <>
-                <button
-                  className="zone-link"
-                  id="registerNFT"
-                  disabled={actions.pending || price === null}
-                  onClick={() => pay(true)}
-                >
-                  注册为 NFT · {fee} NLOC
-                </button>
-                <p className="small">
-                  任选一种。NFT 由专属合约持有原域名，钱包收到 ERC-721，仍需按年续费。铸造需要额外 Gas。
-                </p>
-              </>
-            )}
+            <p className="small">
+              {NFT
+                ? '抢注后自动铸造为 NFT：专属合约持有域名，钱包收到 ERC-721，仍需按年续费，铸造需额外 Gas。'
+                : 'NFT 注册尚未启用。'}
+            </p>
           </>
         ) : (
           <Claim {...props} />

@@ -183,9 +183,9 @@ function Card({ item, personal, manage, move, openZone }) {
         {zone}
         <div className="domain-actions">
           {edit}
-          {NFT && !deposited && (
+          {NFT && !deposited && !id && (
             <button className="secondary" data-move={domain} onClick={() => move(item)}>
-              {id ? '转回旧版' : receiver === ZERO ? '迁移 NFT' : '继续迁移'}
+              {receiver === ZERO ? '迁移 NFT' : '继续迁移'}
             </button>
           )}
           {visit}
