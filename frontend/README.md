@@ -75,8 +75,7 @@ npm start -- -H 127.0.0.1 -p 3000
 | `NEXT_PUBLIC_REGISTRAR_ADDRESS`、`NEXT_PUBLIC_RESOLVER_ADDRESS` | 默认使用仓库已部署的 V1 注册和解析合约 |
 | `NEXT_PUBLIC_DOMAIN_NFT_ADDRESS` | 本地可选、默认关闭；生产站已部署 NFT，构建时必须设置（见上），否则迁移入口隐藏并显示「尚未启用」 |
 | `REGISTRAR_ADDRESS`、`RESOLVER_ADDRESS`、`DOMAIN_NFT_ADDRESS` | 网关兼容的服务端配置。未覆盖时沿用前端合约配置，单独更换注册合约时请同时指定对应解析合约 |
-| `NODELOC_CLIENT_ID`、`NODELOC_CLIENT_SECRET` | NodeLoc OAuth 应用凭证（服务端运行时配置，勿提交）。管理员登录回调为 `https://nloc.cc/api/auth/nodeloc/callback` |
-| `NODELOC_ADMIN_USERNAMES` | 管理员白名单论坛用户名，逗号分隔；OAuth 回调时绑定授权，名单外拒绝 |
+| `NODELOC_CLIENT_ID`、`NODELOC_CLIENT_SECRET` | NodeLoc OAuth 应用凭证（服务端运行时配置，勿提交）。自助认领回调为 `https://nloc.cc/api/auth/nodeloc/callback` |
 
 `NEXT_PUBLIC_*` 在构建时写入公开的客户端代码，修改后需重新构建。不要填写私钥、助记词或私有令牌。钱包添加网络使用原站公布的网络参数。
 

@@ -9,7 +9,7 @@ export function useActions(wallet, notify, refresh) {
   const locked = useRef(false);
   async function sign(label, claimant, deadline) {
     await ready();
-    if (!wallet.admin) throw Error('当前账户无权签发凭证。');
+    if (!wallet.signerAdmin) throw Error('当前钱包不是凭证签发方。');
     const payload = typedVoucher(label, claimant, deadline);
     const signature = await request(session.p, 'eth_signTypedData_v4', [
       account,

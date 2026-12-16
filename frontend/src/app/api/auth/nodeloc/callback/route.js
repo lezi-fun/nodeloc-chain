@@ -1,12 +1,9 @@
 import {
   exchangeCode,
-  createSession,
-  isAdminUsername,
   cookieValue,
-  SESSION_COOKIE,
   STATE_COOKIE,
   cookieAttrs,
-} from '../../../../../server/admin-auth';
+} from '../../../../../server/oauth';
 import {
   INTENT_COOKIE,
   VOUCHER_COOKIE,
@@ -31,10 +28,7 @@ export async function GET(req) {
   const clearState = `${STATE_COOKIE}=; Max-Age=0; ${cookieAttrs}`;
   const clearIntent = `${INTENT_COOKIE}=; Max-Age=0; ${cookieAttrs}`;
   const intent = openCookie(cookieValue(req, INTENT_COOKIE));
-  const fail = (err) =>
-    intent?.intent === 'claim'
-      ? back({ claim_error: err }, [clearState, clearIntent])
-      : back({ admin_error: err }, [clearState]);
+  const fail = (err) => back({ claim_error: err }, [clearState, clearIntent]);
   if (!url.searchParams.get('state') || url.searchParams.get('state') !== cookieValue(req, STATE_COOKIE))
     return fail('invalid_state');
   const code = url.searchParams.get('code');
@@ -65,12 +59,5 @@ export async function GET(req) {
       `${VOUCHER_COOKIE}=${sealed}; Max-Age=3600; ${cookieAttrs}`,
     ]);
   }
-  // 管理员登录：回调绑定白名单用户名授予管理员会话，其余拒绝。
-  if (!isAdminUsername(username)) return back({ admin_error: 'not_admin' }, [clearState]);
-  const session = createSession(username);
-  if (!session) return back({ admin_error: 'not_configured' }, [clearState]);
-  return back({ admin: '1' }, [
-    clearState,
-    `${SESSION_COOKIE}=${session}; Max-Age=${7 * 86400}; ${cookieAttrs}`,
-  ]);
+  return fail('invalid_intent');
 }

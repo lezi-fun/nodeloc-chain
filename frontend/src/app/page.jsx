@@ -64,7 +64,7 @@ export default function Home() {
             <h3>
               <code>.nodeloc</code>
             </h3>
-            <p>与 NodeLoc 论坛用户名一一对应。凭管理员签发的凭证免费认领，认领后可转让，无需续费。</p>
+            <p>与 NodeLoc 论坛用户名一一对应。用 NodeLoc 登录验证用户名后免费自助认领，认领后可转让，无需续费。</p>
             <p className="small">
               <a href="/names">认领或管理身份名 →</a>
             </p>

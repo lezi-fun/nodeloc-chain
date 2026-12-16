@@ -1,4 +1,4 @@
-import { cookieValue, cookieAttrs } from '../../../../server/admin-auth';
+import { cookieValue, cookieAttrs } from '../../../../server/oauth';
 import { VOUCHER_COOKIE, openCookie } from '../../../../server/claim';
 
 export const dynamic = 'force-dynamic';

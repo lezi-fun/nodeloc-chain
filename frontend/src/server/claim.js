@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { Wallet, Interface } from 'ethers';
 import { validLabel } from '../lib/names.js';
-import { oauthConfig } from './admin-auth.js';
+import { oauthConfig } from './oauth.js';
 
 // .nodeloc 自助认领：NodeLoc OAuth 验证论坛用户名后，后端热签名钱包签发
 // EIP-712 voucher，前端自动调用 claimIdentity。热钱包私钥只存服务器环境

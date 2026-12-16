@@ -46,7 +46,6 @@ export function useWallet(notify, revision) {
   const [info, setInfo] = useState({});
   const [probe, retry] = useState(0);
   const [signer, setSigner] = useState(null);
-  const [oauthAdmin, setOauthAdmin] = useState(null);
   const current = useRef(null),
     connecting = useRef(false),
     asked = useRef(false),
@@ -97,11 +96,6 @@ export function useWallet(notify, revision) {
       .catch(() => {});
   }, [revision]);
   useEffect(() => {
-    // 管理员以 NodeLoc OAuth 回调绑定的会话为准，不再只看钱包地址。
-    fetch('/api/auth/nodeloc/session')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s) => setOauthAdmin(s?.admin ? s.username : null))
-      .catch(() => {});
     const claimErr = new URLSearchParams(location.search).get('claim_error');
     if (claimErr)
       notify(
@@ -112,14 +106,6 @@ export function useWallet(notify, revision) {
           rate_limited: '认领请求太频繁，请稍后再试。',
           exchange_failed: 'NodeLoc 登录失败：若提示 redirect_uri 不匹配，需管理员在 NodeLoc 后台加回调地址。',
         }[claimErr] || 'NodeLoc 登录认领失败（' + claimErr + '），请重试。',
-        'warn',
-      );
-    const err = new URLSearchParams(location.search).get('admin_error');
-    if (err)
-      notify(
-        err === 'not_admin'
-          ? '该 NodeLoc 账号不是管理员，已拒绝。'
-          : 'NodeLoc 管理员登录失败（' + err + '），请重试。',
         'warn',
       );
   }, [notify]);
@@ -245,8 +231,6 @@ export function useWallet(notify, revision) {
     open,
     ready,
     account: session?.address || null,
-    admin: !!oauthAdmin,
-    oauthAdmin,
     signerAdmin: !!session && session.address === signer,
   };
 }

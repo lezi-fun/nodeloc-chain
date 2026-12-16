@@ -1,8 +1,4 @@
-import crypto from 'node:crypto';
-
-// NodeLoc OAuth 管理员绑定：回调时按白名单用户名授予管理员会话。
-// 会话 cookie 用 client secret 派生密钥 HMAC 签名，两台源站同密钥即可互认。
-export const SESSION_COOKIE = 'nloc_admin_session';
+// NodeLoc OAuth：仅用于 .nodeloc 自助认领时验证论坛用户名。
 export const STATE_COOKIE = 'nloc_oauth_state';
 export const REDIRECT_URI = 'https://nloc.cc/api/auth/nodeloc/callback';
 const AUTH_URL = 'https://www.nodeloc.com/oauth-provider/authorize';
@@ -13,45 +9,7 @@ export function oauthConfig(env = process.env) {
   return {
     clientId: env.NODELOC_CLIENT_ID || '',
     clientSecret: env.NODELOC_CLIENT_SECRET || '',
-    admins: (env.NODELOC_ADMIN_USERNAMES || 'lezi-fun')
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
   };
-}
-export function isAdminUsername(username, env = process.env) {
-  return !!username && oauthConfig(env).admins.includes(String(username).toLowerCase());
-}
-function signingKey(env = process.env) {
-  const { clientSecret } = oauthConfig(env);
-  if (!clientSecret) return null;
-  return crypto.createHmac('sha256', clientSecret).update('nloc-admin-session-v1').digest();
-}
-export function createSession(username, env = process.env, now = Date.now()) {
-  const key = signingKey(env);
-  if (!key || !isAdminUsername(username, env)) return null;
-  const payload = Buffer.from(
-    JSON.stringify({ u: String(username), admin: true, exp: now + 7 * 86400e3 }),
-  ).toString('base64url');
-  const sig = crypto.createHmac('sha256', key).update(payload).digest('base64url');
-  return payload + '.' + sig;
-}
-export function verifySession(value, env = process.env, now = Date.now()) {
-  const key = signingKey(env);
-  if (!key || !value) return null;
-  const [payload, sig] = String(value).split('.');
-  if (!payload || !sig) return null;
-  const expect = crypto.createHmac('sha256', key).update(payload).digest('base64url');
-  const a = Buffer.from(sig),
-    b = Buffer.from(expect);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString());
-    if (!data.admin || data.exp < now || !isAdminUsername(data.u, env)) return null;
-    return { username: data.u, admin: true };
-  } catch {
-    return null;
-  }
 }
 export function authorizeURL(state, env = process.env) {
   const { clientId } = oauthConfig(env);

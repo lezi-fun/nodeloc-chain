@@ -7,7 +7,7 @@ import { Owned, useOwned } from './Owned';
 import { Result } from './Records';
 import { useWallet } from './useWallet';
 import { useActions } from './useActions';
-import { WalletPanel, Admin, Toast } from './WalletPanel';
+import { WalletPanel, Toast } from './WalletPanel';
 import ZoneManager from './ZoneManager';
 import { Migration, useMigration } from './Migration';
 
@@ -161,7 +161,6 @@ export default function Domains({ personal, preset }) {
         <WalletPanel wallet={wallet} path={url(personal, query.value)} />
       </div>
       <Toast toast={toast} close={() => setToast(null)} />
-      {wallet.admin && <Admin key={account} {...common} />}
     </>
   );
 }
