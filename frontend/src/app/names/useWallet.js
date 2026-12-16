@@ -46,6 +46,7 @@ export function useWallet(notify, revision) {
   const [info, setInfo] = useState({});
   const [probe, retry] = useState(0);
   const [signer, setSigner] = useState(null);
+  const [oauthAdmin, setOauthAdmin] = useState(null);
   const current = useRef(null),
     connecting = useRef(false),
     asked = useRef(false),
@@ -95,6 +96,21 @@ export function useWallet(notify, revision) {
       .then((s) => setSigner(s.toLowerCase()))
       .catch(() => {});
   }, [revision]);
+  useEffect(() => {
+    // 管理员以 NodeLoc OAuth 回调绑定的会话为准，不再只看钱包地址。
+    fetch('/api/auth/nodeloc/session')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => setOauthAdmin(s?.admin ? s.username : null))
+      .catch(() => {});
+    const err = new URLSearchParams(location.search).get('admin_error');
+    if (err)
+      notify(
+        err === 'not_admin'
+          ? '该 NodeLoc 账号不是管理员，已拒绝。'
+          : 'NodeLoc 管理员登录失败（' + err + '），请重试。',
+        'warn',
+      );
+  }, [notify]);
   useEffect(() => {
     const off = [];
     const restore = () => {
@@ -217,6 +233,8 @@ export function useWallet(notify, revision) {
     open,
     ready,
     account: session?.address || null,
-    admin: !!session && session.address === signer,
+    admin: !!oauthAdmin,
+    oauthAdmin,
+    signerAdmin: !!session && session.address === signer,
   };
 }

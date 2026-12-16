@@ -27,7 +27,7 @@ export function Toast({ toast, close }) {
   );
 }
 export function WalletPanel({ wallet, path, toast, close }) {
-  const { account, options, finished, chain, balance, admin } = wallet;
+  const { account, options, finished, chain, balance, admin, oauthAdmin, signerAdmin } = wallet;
   const fallback = !account && finished && !options.length;
   return (
     <div className="column">
@@ -56,10 +56,10 @@ export function WalletPanel({ wallet, path, toast, close }) {
               ) : (
                 '检测中…'
               )}
-              {admin && (
+              {signerAdmin && (
                 <>
                   <br />
-                  <span className="ok">你是凭证签发方（claimSigner），管理员区已开启。</span>
+                  <span className="ok">当前钱包是凭证签发方（claimSigner）。</span>
                 </>
               )}
             </div>
@@ -74,6 +74,24 @@ export function WalletPanel({ wallet, path, toast, close }) {
           </div>
         )}
         {fallback && <DeepLinks path={path} />}
+        <p className="small">
+          {admin ? (
+            <>
+              <span className="ok">管理员已登录（NodeLoc：{oauthAdmin}），管理员区已开启。</span>{' '}
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch('/api/auth/nodeloc/session', { method: 'DELETE' });
+                  location.reload();
+                }}
+              >
+                退出管理员
+              </button>
+            </>
+          ) : (
+            <a href="/api/auth/nodeloc">管理员登录（NodeLoc）→</a>
+          )}
+        </p>
         <Toast toast={toast} close={close} />
         {fallback && <Diagnostics />}
       </section>
@@ -100,7 +118,7 @@ export function WalletPanel({ wallet, path, toast, close }) {
     </div>
   );
 }
-export function Admin({ actions, notify }) {
+export function Admin({ wallet, actions, notify }) {
   const [out, setOut] = useState(''),
     [busy, setBusy] = useState(false);
   async function generate(e) {
@@ -130,8 +148,11 @@ export function Admin({ actions, notify }) {
     <section className="card admin help-grid" id="adminCard" aria-labelledby="admin-heading">
       <h2 id="admin-heading">管理员：签发认领凭证</h2>
       <p className="small">
-        当前账户是凭证签发方（claimSigner）。生成凭证后发给认领人，对方可在此页粘贴凭证完成认领。
+        管理员身份由 NodeLoc 登录绑定；签发凭证仍需连接凭证签发方（claimSigner）钱包签名，链上按签名验证。生成凭证后发给认领人，对方可在此页粘贴凭证完成认领。
       </p>
+      {!wallet.signerAdmin && (
+        <p className="warn">请先连接 claimSigner 钱包再生成凭证。</p>
+      )}
       <form onSubmit={generate}>
         <label className="search-label" htmlFor="adminLabel">
           论坛用户名
@@ -167,7 +188,7 @@ export function Admin({ actions, notify }) {
               required
             />
           </div>
-          <button id="adminGenBtn" className="primary" disabled={busy}>
+          <button id="adminGenBtn" className="primary" disabled={busy || !wallet.signerAdmin}>
             生成凭证
           </button>
         </div>

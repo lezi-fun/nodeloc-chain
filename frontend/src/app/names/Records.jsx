@@ -169,7 +169,7 @@ function Claim({ item, wallet, actions, notify, manage }) {
   return (
     <>
       <p className="small">身份名免费认领，需要管理员签发的凭证（凭证绑定这个名字和你的钱包地址）。</p>
-      {wallet.admin && (
+      {wallet.signerAdmin && (
         <button
           className="primary"
           id="selfClaimBtn"
