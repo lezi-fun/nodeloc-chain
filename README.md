@@ -17,16 +17,17 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 | 代币 | NLOC |
 | chainId / networkId | 20261212 |
 | 共识 | Ethash PoW，区块奖励 0.1 NLOC/块（高度 33000 起；此前 0.02） |
-| RPC | https://rpc.nloc.cc |
+| RPC | https://rpc.nloc.cc（备用 https://rpc2.nloc.cc） |
 | 一键添加网络 | https://nloc.cc/add（在钱包浏览器打开） |
 | 域名认领/抢注 | https://nloc.cc/names |
-| 区块浏览器 | https://explorer.nloc.cc |
+| 区块浏览器 | https://explorer.nloc.cc（备用 https://explorer2.nloc.cc / https://browser.nloc.cc） |
 | 代币图标 | https://nloc.cc/icon.png（SVG 版 /icon.svg） |
+| 备用节点 enode | `enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303` |
 | 种子节点 enode | `enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303` |
 | 域名注册合约 | `0xbbb6ced77842c01a820cc04c698723166ca3889c` |
 | 域名解析合约 | `0x10f01e288c4bbb4937b048cdc114df23b720aa8b` |
 | 域名解析网关 | `名字.nloc.cc`（.loc）/ `名字_nl.nloc.cc`（.nodeloc） |
-| 公共 DNS 服务器 | `156.254.7.27`（见下「公共 DNS」） |
+| 公共 DNS 服务器 | `156.254.7.27`、`185.116.88.40`（见下「公共 DNS」） |
 
 添加网络最简单：在钱包（MetaMask/OKX/Trust/TokenPocket 等）内置浏览器打开
 一键添加页点按钮。手动添加：网络名 NodeLoc，RPC 填上表地址，
@@ -62,7 +63,7 @@ geth --datadir ./nodeloc-data account new
 # 3. 启动并挖矿（地址换成你的，threads 按 CPU 核数调）
 geth --datadir ./nodeloc-data \
   --networkid 20261212 --port 30303 --maxpeers 50 \
-  --bootnodes "enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303" \
+  --bootnodes "enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303,enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303" \
   --mine --miner.threads 1 --miner.etherbase 0x你的地址
 ```
 
@@ -121,7 +122,7 @@ DNS 管理支持 54 种常规输入格式、40 种按名称选择的原始记录
 
 ### 公共 DNS
 
-我们提供一台公共 DNS 服务器，地址 **`156.254.7.27`**。
+我们提供两台公共 DNS 服务器，地址 **`156.254.7.27`** 和 **`185.116.88.40`**，可互为备用。
 把设备或路由器的 DNS 改成这个地址后：
 
 - `名字.loc` / `名字.nodeloc` 按链上注册记录解析，

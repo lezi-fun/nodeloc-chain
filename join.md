@@ -17,6 +17,7 @@ NodeLoc 社区链测试网已经跑起来了：Ethash PoW 挖矿 + EVM，
 | 一键添加网络 | https://nloc.cc/add（在钱包浏览器打开） |
 | 区块浏览器 | https://explorer.nloc.cc |
 | 代币图标 | https://nloc.cc/icon.png（SVG 版 /icon.svg） |
+| 备用节点 enode | `enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303` |
 | 种子节点 enode | `enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303` |
 | 区块奖励 | 高度 6500 前 2 NLOC/块，6500 起 0.02 NLOC/块，33000 起 0.1 NLOC/块（须用 fork 版 geth v0.2.0+） |
 | 域名注册合约 | `0xbbb6ced77842c01a820cc04c698723166ca3889c` |
@@ -44,7 +45,7 @@ geth --datadir ./nodeloc-data account new
 # 3. 启动并挖矿（把地址换成你的）
 geth --datadir ./nodeloc-data \
   --networkid 20261212 --port 30303 --maxpeers 50 \
-  --bootnodes "enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303" \
+  --bootnodes "enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303,enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303" \
   --mine --miner.threads 1 --miner.etherbase 0x你的地址
 ```
 
