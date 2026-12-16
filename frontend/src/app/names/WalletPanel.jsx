@@ -148,7 +148,7 @@ export function Admin({ wallet, actions, notify }) {
     <section className="card admin help-grid" id="adminCard" aria-labelledby="admin-heading">
       <h2 id="admin-heading">管理员：签发认领凭证</h2>
       <p className="small">
-        管理员身份由 NodeLoc 登录绑定；签发凭证仍需连接凭证签发方（claimSigner）钱包签名，链上按签名验证。生成凭证后发给认领人，对方可在此页粘贴凭证完成认领。
+        用户已可通过 NodeLoc 登录自助认领（后端热签名钱包签发）。此处手动签发仅在当前钱包就是链上 claimSigner 时可用；切换到热钱包后手动凭证失效。
       </p>
       {!wallet.signerAdmin && (
         <p className="warn">请先连接 claimSigner 钱包再生成凭证。</p>

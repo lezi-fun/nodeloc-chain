@@ -152,7 +152,21 @@ function Record({ item, wallet, actions, move, mine, focus, connect, openZone })
 
 function Claim({ item, wallet, actions, notify, manage }) {
   const [text, setText] = useState('');
+  const [status, setStatus] = useState(null);
+  const [auto, setAuto] = useState(null);
   const { domain, label } = item;
+  useEffect(() => {
+    fetch('/api/claim/status')
+      .then((r) => r.json())
+      .then(setStatus)
+      .catch(() => setStatus({ enabled: false }));
+    // OAuth 回调带回的 voucher：与当前域名/钱包匹配则自动上链认领。
+    if (new URLSearchParams(location.search).get('claim') === '1')
+      fetch('/api/claim/voucher')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((v) => v && setAuto(v))
+        .catch(() => {});
+  }, []);
   async function claim(self) {
     try {
       let args;
@@ -166,9 +180,53 @@ function Claim({ item, wallet, actions, notify, manage }) {
       notify(err.message, 'warn');
     }
   }
+  const autoReady =
+    auto && auto.label === label && wallet.account && auto.claimant === wallet.account;
+  const fired = useRef(false);
+  useEffect(() => {
+    if (!autoReady || fired.current) return;
+    fired.current = true;
+    (async () => {
+      try {
+        const ok = await actions.submit({
+          method: 'claimIdentity',
+          args: [label, BigInt(auto.deadline), auto.signature],
+          description: '认领 ' + domain,
+        });
+        if (ok) {
+          await fetch('/api/claim/voucher', { method: 'DELETE' });
+          manage(domain, true);
+        }
+      } catch (err) {
+        notify('自动认领失败：' + err.message, 'warn');
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoReady]);
   return (
     <>
-      <p className="small">身份名免费认领，需要管理员签发的凭证（凭证绑定这个名字和你的钱包地址）。</p>
+      <p className="small">
+        身份名免费认领：连接钱包后用 NodeLoc 登录，验证论坛用户名即可自助认领同名 .nodeloc。
+      </p>
+      {auto && !autoReady && (
+        <p className="warn">
+          已为 {auto.label}.nodeloc 签发凭证，请连接认领钱包 {auto.claimant} 后自动上链。
+        </p>
+      )}
+      {status?.enabled ? (
+        wallet.account ? (
+          <a className="btn primary" href={'/api/auth/nodeloc?claim=' + wallet.account}>
+            NodeLoc 登录认领 {domain}
+          </a>
+        ) : (
+          <p className="warn">请先在右侧连接钱包，再用 NodeLoc 登录认领。</p>
+        )
+      ) : (
+        <button className="primary" disabled>
+          NodeLoc 登录认领（待启用）
+        </button>
+      )}
+      <p className="small">也可以粘贴管理员签发的凭证认领（兼容旧流程）。</p>
       {wallet.signerAdmin && (
         <button
           className="primary"

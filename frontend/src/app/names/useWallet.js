@@ -102,6 +102,18 @@ export function useWallet(notify, revision) {
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => setOauthAdmin(s?.admin ? s.username : null))
       .catch(() => {});
+    const claimErr = new URLSearchParams(location.search).get('claim_error');
+    if (claimErr)
+      notify(
+        {
+          invalid_username: '你的 NodeLoc 用户名不符合域名规则（3–32 位小写字母、数字或连字符），无法自助认领。',
+          already_claimed: '这个 .nodeloc 已被认领。',
+          not_enabled: '自助认领待启用（claimSigner 尚未切换）。',
+          rate_limited: '认领请求太频繁，请稍后再试。',
+          exchange_failed: 'NodeLoc 登录失败：若提示 redirect_uri 不匹配，需管理员在 NodeLoc 后台加回调地址。',
+        }[claimErr] || 'NodeLoc 登录认领失败（' + claimErr + '），请重试。',
+        'warn',
+      );
     const err = new URLSearchParams(location.search).get('admin_error');
     if (err)
       notify(
