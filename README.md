@@ -37,6 +37,12 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 
 任何人都可以跑节点挖矿，奖励 0.1 NLOC/块直接进你的钱包（高度 28000 起）。
 
+**Windows 用户**：下载 GitHub Release v0.2.1 的
+`NodeLoc-Miner-Windows-v0.2.1.zip`，解压后双击 `start-mining.bat`，
+填钱包地址即可挖矿（自动初始化、连双节点、显示算力/高度/余额）。
+exe 未做代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」，
+杀毒误报请把文件夹加白名单，细节见包内 README.txt。
+
 ### 准备
 
 > **奖励规则**：区块奖励高度 6500 前 2 NLOC/块，6500 起 0.02 NLOC/块，

@@ -30,6 +30,14 @@ https://nloc.cc/add 点一键添加。
 手动添加：网络名 NodeLoc，RPC 填上表地址，
 链 ID 20261212，货币符号 NLOC。
 
+## Windows 一键挖矿
+
+下载 GitHub Release v0.2.1 的 `NodeLoc-Miner-Windows-v0.2.1.zip`，
+完整解压后双击 `start-mining.bat`，填钱包地址即可（自动初始化
+genesis、连种子+备用双节点、显示算力/高度/余额，奖励打到你的钱包）。
+exe 未签名，SmartScreen 点「更多信息 → 仍要运行」；杀毒误报加白名单。
+说明见包内 README.txt。
+
 ## 跑自己的节点挖矿
 
 需要本仓库发布的 fork 版 geth（基于 core-geth，奖励规则与网络一致，
