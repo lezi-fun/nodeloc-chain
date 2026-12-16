@@ -178,7 +178,7 @@ export async function explorerProps(ctx, kind) {
   res.setHeader('Cache-Control', 'no-store');
   const host = req.headers.host?.split(':')[0].toLowerCase().replace(/\.$/, '');
   const root =
-    process.env.SITE_ROLE === 'explorer' || ['explorer.nloc.cc', 'explorer2.nloc.cc', 'browser.nloc.cc', 'explorer.localhost'].includes(host)
+    process.env.SITE_ROLE === 'explorer' || ['explorer.nloc.cc', 'browser.nloc.cc', 'explorer.localhost'].includes(host)
       ? '/'
       : '/explorer';
   try {
