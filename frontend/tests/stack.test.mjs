@@ -207,8 +207,8 @@ test('both gateways, explorer and DNS agree on the same live local registration'
     assert.equal(res.location, target);
   }
   const addr = owner.address.toLowerCase();
-  assert.equal((await get('explorer.nloc.cc', '/search?q=lezi.loc')).location, '/address/' + addr);
-  const account = await get('explorer.nloc.cc', '/address/' + addr);
+  assert.equal((await get('explorer2.nloc.cc', '/search?q=lezi.loc')).location, '/address/' + addr);
+  const account = await get('explorer2.nloc.cc', '/address/' + addr);
   assert.equal(account.code, 200);
   assert.ok(account.body.includes('>lezi.loc</span>'));
 });

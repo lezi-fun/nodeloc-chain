@@ -13,7 +13,23 @@ enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f0
 ```
 
 注意：备用节点所在机房 NAT 未映射 UDP 30303，纯 bootnode 发现可能连不上它；
-若种子不可用，可用 `admin.addPeer(<备用enode>)` 或 `static-nodes.json` 直连备用节点同步。
+若种子不可用，直连备用节点同步有两种方式：
+
+- 临时直连（重启失效）：控制台执行 `admin.addPeer("<备用enode>")`。
+- 持久直连：把备用 enode 写进 config.toml 的 `[Node.P2P] StaticNodes`，
+  启动时加 `--config config.toml`：
+
+```toml
+[Node.P2P]
+StaticNodes = ["enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303"]
+```
+
+不要用 `static-nodes.json`：v0.2.0 所用 Core-Geth 已废弃该文件，
+启动时只报 `The static-nodes.json file is deprecated and ignored` 并忽略其内容，
+照旧教程放这个文件不会直连任何节点。
+
+备用节点独立引导已实测（2026-12-16）：临时节点关发现、只配上述
+StaticNodes 备用 enode，成功连上备用节点并同步到链头。
 
 ## 角色一：挖矿/全节点
 

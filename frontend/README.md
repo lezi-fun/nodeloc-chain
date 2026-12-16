@@ -29,7 +29,7 @@ npm run indexer
 | --- | --- |
 | 主页、添加网络、域名 | `/`、`/add`、`/names`，兼容原来的三个 HTML 文件名 |
 | 个人管理、指定域名 | `/names?view=mine`、`/names?view=mine&name=lezi.loc` |
-| 浏览器概览 | `explorer.nloc.cc/`，本地可用 `/explorer` 或 `explorer.localhost:3000/` |
+| 浏览器概览 | `explorer2.nloc.cc/`，本地可用 `/explorer` 或 `explorer.localhost:3000/` |
 | 列表与详情 | `/blocks`、`/block/高度或哈希`、`/txs`、`/tx/哈希`、`/address/地址` |
 | 搜索与接口 | `/search?q=...`、`/api/status`、`/api/overview`、`/healthz` |
 | 域名网关 | `lezi.nloc.cc` 解析 `lezi.loc`，`lezi_nl.nloc.cc` 解析 `lezi.nodeloc` |
@@ -64,8 +64,8 @@ npm start -- -H 127.0.0.1 -p 3000
 | `DB_PATH` | SQLite 文件，默认 `./data/explorer.db`，生产环境建议设置持久化绝对路径 |
 | `SITE_ROLE` | 留空按 Host 分流，也可为专用实例指定 `explorer` 或 `gateway` |
 | `NEXT_PUBLIC_RPC_URL` | 域名页面读取用的公开 RPC，默认 `https://rpc.nloc.cc` |
-| `NEXT_PUBLIC_SITE_URL`、`NEXT_PUBLIC_EXPLORER_URL` | 官网与浏览器链接，默认分别为 `https://nloc.cc`、`https://explorer.nloc.cc`，不带结尾斜杠 |
-| `NAMES_URL`、`EXPLORER_URL` | 网关的管理页和浏览器链接，默认 `https://nloc.cc/names`、`https://explorer.nloc.cc` |
+| `NEXT_PUBLIC_SITE_URL`、`NEXT_PUBLIC_EXPLORER_URL` | 官网与浏览器链接，默认分别为 `https://nloc.cc`、`https://explorer2.nloc.cc`，不带结尾斜杠 |
+| `NAMES_URL`、`EXPLORER_URL` | 网关的管理页和浏览器链接，默认 `https://nloc.cc/names`、`https://explorer2.nloc.cc` |
 | `NEXT_PUBLIC_REGISTRAR_ADDRESS`、`NEXT_PUBLIC_RESOLVER_ADDRESS` | 默认使用仓库已部署的 V1 注册和解析合约 |
 | `NEXT_PUBLIC_DOMAIN_NFT_ADDRESS` | 可选，默认关闭。仅在已部署、已验证的环境开启 |
 | `REGISTRAR_ADDRESS`、`RESOLVER_ADDRESS`、`DOMAIN_NFT_ADDRESS` | 网关兼容的服务端配置。未覆盖时沿用前端合约配置，单独更换注册合约时请同时指定对应解析合约 |

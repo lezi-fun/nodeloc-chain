@@ -17,10 +17,10 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 | 代币 | NLOC |
 | chainId / networkId | 20261212 |
 | 共识 | Ethash PoW，区块奖励 0.1 NLOC/块（高度 33000 起；此前 0.02） |
-| RPC | https://rpc.nloc.cc（备用 https://rpc2.nloc.cc） |
+| RPC | https://rpc.nloc.cc |
 | 一键添加网络 | https://nloc.cc/add（在钱包浏览器打开） |
 | 域名认领/抢注 | https://nloc.cc/names |
-| 区块浏览器 | https://explorer.nloc.cc（备用 https://explorer2.nloc.cc / https://browser.nloc.cc） |
+| 区块浏览器 | https://explorer2.nloc.cc |
 | 代币图标 | https://nloc.cc/icon.png（SVG 版 /icon.svg） |
 | 备用节点 enode | `enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303` |
 | 种子节点 enode | `enode://3c4d2f3594f3c52c22bec2960f2dff26608618effaf1274588971a70e14c9a8f5477b214c0622c26d5ad44b91412bed3d42c378fb7f6d882186ba460179242ea@156.254.7.27:30303` |

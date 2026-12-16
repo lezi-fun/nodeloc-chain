@@ -235,13 +235,13 @@ test('legacy paths, viewport, shared assets and routing hints', async () => {
   assert.ok(doc(await get('/index.html')).querySelector('#quick-name'));
   assert.ok(doc(await get('/names.html?name=lezi.loc')).querySelector('#queryBtn.primary'));
   assert.ok(doc(await get('/add.html')).querySelector('#add-title'));
-  const explorer = doc(await get('/', 'explorer.nloc.cc'));
+  const explorer = doc(await get('/', 'explorer2.nloc.cc'));
   assert.match(explorer.querySelector('meta[name=viewport]').content, /initial-scale=1/);
   assert.match(
     (await get('/styles/gateway.css', 'alice.nloc.cc', 'GET', headers)).headers['content-type'],
     /text\/css/,
   );
-  assert.match((await get('/icon.svg', 'explorer.nloc.cc')).headers['content-type'], /image\/svg/);
+  assert.match((await get('/icon.svg', 'explorer2.nloc.cc')).headers['content-type'], /image\/svg/);
   assert.match(
     doc(await get('/address/0x32348431b942d93bc05a731881679fd1854b322a')).body.textContent,
     /社区金库/,
@@ -250,7 +250,7 @@ test('legacy paths, viewport, shared assets and routing hints', async () => {
 test('explorer host and path share real SQLite data and a contiguous interval chart', async () => {
   for (const [path, host] of [
     ['/explorer', 'localhost'],
-    ['/', 'explorer.nloc.cc'],
+    ['/', 'explorer2.nloc.cc'],
   ]) {
     const d = doc(await get(path, host));
     assert.equal(d.querySelectorAll('.bar').length, 26);
@@ -309,7 +309,7 @@ test('search redirects, error codes and pending transactions leave the index unc
   for (const path of ['/search?q=wrong', '/tx/bad', '/address/0x23', '/block/' + '9'.repeat(31)])
     assert.equal((await get(path)).code, 400);
   assert.equal((await get('/block/999999')).code, 404);
-  assert.equal((await get('/missing-path', 'explorer.nloc.cc')).code, 404);
+  assert.equal((await get('/missing-path', 'explorer2.nloc.cc')).code, 404);
   assert.match(doc(await get('/tx/' + pending)).body.textContent, /等待打包/);
   assert.equal(JSON.parse((await get('/api/status')).body).indexed_height, 6526);
 });
