@@ -3,7 +3,7 @@ export function proxy(req) {
   const host = req.headers.get('host')?.split(':')[0].toLowerCase().replace(/\.$/, '');
   const path = req.nextUrl.pathname;
   const role = process.env.SITE_ROLE;
-  const explorer = role === 'explorer' || ['explorer.nloc.cc', 'explorer2.nloc.cc', 'explorer.localhost'].includes(host);
+  const explorer = role === 'explorer' || ['explorer.nloc.cc', 'explorer2.nloc.cc', 'browser.nloc.cc', 'explorer.localhost'].includes(host);
   const gateway =
     role === 'gateway' ||
     (!['www.nloc.cc', 'rpc.nloc.cc', 'rpc2.nloc.cc'].includes(host) &&
