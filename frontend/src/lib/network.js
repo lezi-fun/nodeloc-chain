@@ -4,7 +4,7 @@ export const CHAIN = {
   chainId: '0x135295c',
   chainName: 'NodeLoc',
   nativeCurrency: { name: 'NLOC', symbol: 'NLOC', decimals: 18 },
-  rpcUrls: ['https://rpc.nloc.cc'],
+  rpcUrls: ['https://rpc.nloc.cc', 'https://rpc2.nloc.cc'],
   blockExplorerUrls: ['https://explorer.nloc.cc'],
   iconUrls: ['https://nloc.cc/icon.png'],
 };
