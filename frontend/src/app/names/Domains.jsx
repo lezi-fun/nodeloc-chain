@@ -9,6 +9,7 @@ import { useWallet } from './useWallet';
 import { useActions } from './useActions';
 import { WalletPanel, Toast } from './WalletPanel';
 import ZoneManager from './ZoneManager';
+import { Send } from './Send';
 import { Migration, useMigration } from './Migration';
 
 function url(personal, query) {
@@ -158,7 +159,10 @@ export default function Domains({ personal, preset }) {
             </p>
           </section>
         </div>
-        <WalletPanel wallet={wallet} path={url(personal, query.value)} />
+        <div className="column">
+          <WalletPanel wallet={wallet} path={url(personal, query.value)} />
+          <Send wallet={wallet} notify={notify} />
+        </div>
       </div>
       <Toast toast={toast} close={() => setToast(null)} />
     </>

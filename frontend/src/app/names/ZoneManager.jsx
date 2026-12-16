@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { domains } from '../../lib/domains';
-import { decodeRows, encodeRows, gatewayTarget } from '../../lib/zone';
+import { decodeRows, encodeRows, gatewayTarget, splitWalletRows, walletRow } from '../../lib/zone';
+import { ADDRESS, ZERO } from '../../lib/network';
 import { groups, samples, hints, wireTypes } from '../../lib/rdata';
 import { gatewayUrl } from '../../lib/names';
 import TransactionStatus from './TransactionStatus';
@@ -141,6 +142,7 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
   const [rows, setRows] = useState([]);
   const [mode, setMode] = useState('web3');
   const [uri, setURI] = useState('');
+  const [walletAddr, setWalletAddr] = useState('');
   const [note, setNote] = useState(null);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState('');
@@ -163,7 +165,9 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
       .then(([z, primary, address]) => {
         if (!active) return;
         if (z.holder.toLowerCase() !== account) throw Error('域名持有人已变化，请关闭并刷新。');
-        const initial = decodeRows(z.records);
+        const split = splitWalletRows(decodeRows(z.records));
+        const initial = split.rows;
+        setWalletAddr(split.wallet || account);
         const raw = z.route && z.route !== 'dns' ? z.route : '';
         setURI(raw);
         setRows(initial);
@@ -173,6 +177,7 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
           revision: z.revision,
           primary,
           initial,
+          initialWallet: split.wallet,
           route: z.route,
           expires: Number(z.expires),
         });
@@ -192,7 +197,10 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
   const route = mode === 'dns' ? 'dns' : mode === 'web3' ? uri.trim() : '';
   let encoded, preview, issue;
   try {
-    encoded = encodeRows(rows, domain);
+    const bound = walletAddr.trim().toLowerCase();
+    if (bound && (!ADDRESS.test(bound) || bound === ZERO))
+      throw Error('绑定钱包地址格式不对，请检查。');
+    encoded = encodeRows(bound ? [...rows, walletRow(bound)] : rows, domain);
     if (mode === 'web3' && !route && state?.route)
       throw Error('请填写 Web3 内容地址，或切换到主页链接。');
     preview = route ? gatewayTarget(route, encoded, domain) : record || '域名状态页';
@@ -201,7 +209,10 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
   }
   const isPrimary = state?.primary === domain;
   const changed =
-    state && (state.route !== route || JSON.stringify(rows) !== JSON.stringify(state.initial));
+    state &&
+    (state.route !== route ||
+      JSON.stringify(rows) !== JSON.stringify(state.initial) ||
+      walletAddr.trim().toLowerCase() !== state.initialWallet);
   const pending = actions.pending;
   function leave() {
     if (changed && !pending && !confirm('放弃尚未保存的修改？')) return;
@@ -269,6 +280,23 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
               <button type="button" id="set-primary" disabled={pending} onClick={() => send(true)}>
                 {isPrimary ? '取消主域名' : '设为主域名'}
               </button>
+            </section>
+            <section className="z-primary" style={{ marginTop: 12 }}>
+              <div style={{ flex: 1 }}>
+                <strong>绑定收款钱包</strong>
+                <p className="small">
+                  别人转账输入 {domain} 即可解析到此地址（ENS 式收款名）。默认当前钱包，可改成其他地址；清空则回退到域名持有人地址。保存解析时一并上链。
+                </p>
+                <input
+                  aria-label="绑定收款钱包地址"
+                  value={walletAddr}
+                  onChange={(e) => setWalletAddr(e.target.value)}
+                  placeholder={account}
+                  spellCheck="false"
+                  autoCapitalize="none"
+                  style={{ width: '100%', marginTop: 8, padding: 8, borderRadius: 8 }}
+                />
+              </div>
             </section>
             <fieldset disabled={pending}>
               <div className="z-title">

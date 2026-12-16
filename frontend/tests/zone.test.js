@@ -156,3 +156,15 @@ test('bad type codes, field arguments, wildcard positions and oversize zones fai
   ])
     assert.throws(() => encode(rows));
 });
+
+test('wallet binding round-trips through _wallet TXT and splits from DNS rows', async () => {
+  const { boundWallet, splitWalletRows, walletRow } = await import('../src/lib/zone.js');
+  const addr = '0x74063c4f9f815dfc218ad338e7ca32d838ef69aa';
+  const encoded = encode([a, walletRow(addr)]);
+  assert.equal(boundWallet(encoded), addr);
+  const split = splitWalletRows(decodeRows(encoded));
+  assert.equal(split.wallet, addr);
+  assert.equal(split.rows.length, 1);
+  assert.equal(boundWallet(encode([a])), '');
+  assert.equal(boundWallet([{ host: '_wallet', kind: 16, data: '0x1234' }]), '');
+});

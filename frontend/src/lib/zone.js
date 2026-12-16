@@ -141,6 +141,38 @@ export function encodeRows(rows, domain) {
   return encoded;
 }
 
+// Wallet binding (ENS-style payment name): a TXT record at _wallet holding
+// the payout address. Reuses the Zone contract, and is visible over DNS too.
+export const WALLET_HOST = '_wallet';
+const WALLET_VALUE = /^0x[0-9a-f]{40}$/i;
+export function boundWallet(records) {
+  for (const r of records || []) {
+    if (r.host !== WALLET_HOST || Number(r.kind) !== 16) continue;
+    try {
+      const value = toUtf8String(r.data).trim();
+      if (WALLET_VALUE.test(value)) return value.toLowerCase();
+    } catch {}
+  }
+  return '';
+}
+export function splitWalletRows(rows) {
+  const rest = [];
+  let wallet = '';
+  for (const row of rows) {
+    if (row.host === WALLET_HOST && row.type === 'TXT' && WALLET_VALUE.test(row.value.trim()))
+      wallet = row.value.trim().toLowerCase();
+    else rest.push(row);
+  }
+  return { rows: rest, wallet };
+}
+export const walletRow = (address) => ({
+  host: WALLET_HOST,
+  type: 'TXT',
+  value: address,
+  ttl: '60',
+  priority: '0',
+});
+
 // A redirect only. The server never requests the owner's destination.
 export function gatewayTarget(route, records, domain) {
   if (!route) return '';
