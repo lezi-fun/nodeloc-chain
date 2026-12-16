@@ -1,5 +1,6 @@
 import Site from '../../components/Site';
 import Domains from './Domains';
+export const viewport = { interactiveWidget: 'resizes-content' };
 const personal = (q) => q.view === 'mine';
 export async function generateMetadata({ searchParams }) {
   return {

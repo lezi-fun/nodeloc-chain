@@ -93,6 +93,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
       return tx.hash;
     },
   };
+  let receiptGate;
   globalThis.fetch = async (url, { body }) => {
     const { method, params } = JSON.parse(body);
     assert.ok(
@@ -105,6 +106,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
         'eth_getBalance',
       ].includes(method),
     );
+    if (method === 'eth_getTransactionReceipt' && receiptGate) await receiptGate;
     const result = await rpc.request({ method, params });
     return { ok: true, json: async () => ({ result }) };
   };
@@ -143,6 +145,27 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, text);
     el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   }
+  // Keep the receipt in flight so React cannot batch the pending state with completion.
+  async function checkPending(button, status) {
+    let release;
+    receiptGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    try {
+      $(button).click();
+      await until(() => $(status + ' .tx-spinner'));
+      assert.match($(status).textContent, /已发送/);
+      const link = $(status + ' .tx-link');
+      assert.match(link.title, /^0x[0-9a-f]{64}$/i);
+      assert.equal(new URL(link.href).pathname, '/tx/' + link.title);
+      assert.ok(!link.textContent.includes(link.title));
+      if (status === '#toast') assert.match(link.textContent, /0x[0-9a-f]{4}…[0-9a-f]{4}/i);
+    } finally {
+      receiptGate = null;
+      release();
+    }
+    await until(() => !$(status + ' .tx-spinner'));
+  }
   root.render(<Domains key="register" personal={false} preset="fresh.loc" />);
   await until(() => $('#registerBtn') && $('#accountInfo') && !$('#my-refresh').disabled);
   assert.equal(calls.includes('eth_requestAccounts'), false);
@@ -167,7 +190,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   assert.equal(sent.length, 1);
   $('[data-move="lezi.loc"]').click();
   await until(() => $('#move-next'));
-  $('#move-next').click();
+  await checkPending('#move-next', '#move-note');
   await until(() => $('#move-next')?.textContent === '确认转入域名');
   assert.equal(sent.length, 2);
   stale = true;
@@ -195,7 +218,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   await until(() => $('#recordLocUrl'));
   edit('#recordLocUrl', 'ipns://example.org/index.html');
   await until(() => !$('#recordLocBtn').disabled);
-  $('#recordLocBtn').click();
+  await checkPending('#recordLocBtn', '#toast');
   await until(
     () =>
       sent.length === 5 && $('#toast').textContent.includes('Web3 主页 已确认') && $('#transferLocTo'),
@@ -222,7 +245,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   $('[data-zone="direct.loc"]').click();
   await until(() => $('#set-primary'));
   assert.equal($('#zone-editor [aria-pressed=true]').textContent, 'Web3');
-  $('#set-primary').click();
+  await checkPending('#set-primary', '.z-footer');
   await until(() => $('#set-primary')?.textContent === '取消主域名');
   assert.equal(await z.nameOf(alice.address), 'direct.loc');
   $('#add-record').click();

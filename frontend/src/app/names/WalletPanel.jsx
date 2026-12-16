@@ -3,21 +3,16 @@ import { useState } from 'react';
 import { Choices, DeepLinks, Copy, Diagnostics } from '../../components/Wallets';
 import { CHAIN_ID, ADDRESS, REGISTRAR, EXPLORER, RESOLVER, ZERO } from '../../lib/network';
 import { parseName } from '../../lib/names';
+import TransactionStatus from './TransactionStatus';
 
 export function Toast({ toast, close }) {
   return (
     <div id="toast" role="status" aria-live="polite" className={toast?.kind}>
       {toast && (
         <>
-          {toast.message}
-          {toast.hash && (
-            <>
-              <br />
-              <a className="mono" href={EXPLORER + '/tx/' + toast.hash} target="_blank" rel="noopener">
-                {toast.hash}
-              </a>
-            </>
-          )}
+          <TransactionStatus kind={toast.kind} hash={toast.hash} showHash>
+            {toast.message}
+          </TransactionStatus>
           <button className="dismiss" type="button" aria-label="关闭提示" onClick={close}>
             ×
           </button>
@@ -26,7 +21,7 @@ export function Toast({ toast, close }) {
     </div>
   );
 }
-export function WalletPanel({ wallet, path, toast, close }) {
+export function WalletPanel({ wallet, path }) {
   const { account, options, finished, chain, balance, admin, oauthAdmin, signerAdmin } = wallet;
   const fallback = !account && finished && !options.length;
   return (
@@ -92,7 +87,6 @@ export function WalletPanel({ wallet, path, toast, close }) {
             <a href="/api/auth/nodeloc">管理员登录（NodeLoc）→</a>
           )}
         </p>
-        <Toast toast={toast} close={close} />
         {fallback && <Diagnostics />}
       </section>
       <section className="card" aria-labelledby="contracts-heading">

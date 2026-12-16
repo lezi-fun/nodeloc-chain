@@ -4,7 +4,7 @@ import { domains } from '../../lib/domains';
 import { decodeRows, encodeRows, gatewayTarget } from '../../lib/zone';
 import { groups, samples, hints, wireTypes } from '../../lib/rdata';
 import { gatewayUrl } from '../../lib/names';
-import { EXPLORER } from '../../lib/network';
+import TransactionStatus from './TransactionStatus';
 
 const formats = [
   ['web3', 'Web3'],
@@ -256,113 +256,113 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
         <p role="status">正在读取链上配置…</p>
       ) : (
         <>
-          <section className="z-primary">
-            <div>
-              <strong>{isPrimary ? '当前主域名' : '钱包主域名'}</strong>
-              <p className="small">
-                {state.primary
-                  ? '已选 ' + state.primary
-                  : '选择后，区块浏览器会在钱包地址旁显示此域名。'}
-              </p>
-            </div>
-            <button type="button" id="set-primary" disabled={pending} onClick={() => send(true)}>
-              {isPrimary ? '取消主域名' : '设为主域名'}
-            </button>
-          </section>
-          <fieldset disabled={pending}>
-            <div className="z-title">
-              <h3>网关访问方式</h3>
-              <a href={gatewayUrl(domain)} target="_blank" rel="noreferrer">
-                访问当前网关 ↗
-              </a>
-            </div>
-            <div className="z-modes">
-              {formats.map(([key, name]) => (
-                <button
-                  key={key}
-                  type="button"
-                  data-mode={key}
-                  aria-pressed={key === mode}
-                  onClick={() => setMode(key)}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-            {mode === 'web3' ? (
-              <>
-                <label htmlFor="content-uri">Web3 内容地址</label>
-                <input
-                  id="content-uri"
-                  placeholder="ipfs://…、ipns://… 或 ar://…"
-                  spellCheck="false"
-                  value={uri}
-                  onChange={(e) => setURI(e.target.value)}
-                />
+          <div className="z-body">
+            <section className="z-primary">
+              <div>
+                <strong>{isPrimary ? '当前主域名' : '钱包主域名'}</strong>
                 <p className="small">
-                  原始内容地址公开上链，网关通过 HTTPS 打开。
-                  {!route && !state.route ? '留空会保留原主页设置。' : ''}
+                  {state.primary
+                    ? '已选 ' + state.primary
+                    : '选择后，区块浏览器会在钱包地址旁显示此域名。'}
                 </p>
-              </>
-            ) : mode === 'dns' ? (
-              <p className="small">
-                网关将以 HTTP 跳到 @ 的首个公网 IPv4，找不到时使用公网 IPv6。请确认服务器支持直接用 IP
-                访问，浏览器地址会改变。
-              </p>
-            ) : (
-              <p className="small">使用原有主页链接。保存此模式后，可在域名管理页编辑网址。</p>
-            )}
-            <div className="z-preview" aria-live="polite">
-              <span>网关预览</span>
-              <span className={issue ? 'warn' : 'ok'}>{issue || preview}</span>
-            </div>
-            <div className="z-title">
-              <h3>
-                DNS 与子域名 <small>{rows.length} / 24</small>
-              </h3>
-              <button
-                type="button"
-                id="add-record"
-                disabled={rows.length >= 24}
-                onClick={() => setRows([...rows, blank()])}
-              >
-                ＋ 添加记录
+              </div>
+              <button type="button" id="set-primary" disabled={pending} onClick={() => send(true)}>
+                {isPrimary ? '取消主域名' : '设为主域名'}
               </button>
-            </div>
-            <p className="small">
-              @ 表示根域，blog 对应 blog.{domain}，* 匹配未设置的子域。TTL 为 30–300 秒。通过 NodeLoc DNS
-              直连时，地址记录优先于网关。
-            </p>
-            <datalist id="zone-types">
-              {Object.entries(wireTypes).map(([code, name]) => (
-                <option key={code} value={code} label={name} />
-              ))}
-            </datalist>
-            {!rows.length && <div className="z-empty">尚无自定义记录，根域默认指向 NodeLoc 网关。</div>}
-            {rows.map((r, i) => (
-              <Row
-                key={i}
-                index={i + 1}
-                row={r}
-                change={(value) => setRows(rows.map((x, j) => (i === j ? value : x)))}
-                remove={() => setRows(rows.filter((_, j) => i !== j))}
-              />
-            ))}
-            {!id && ns === 1 && (
-              <p className="small">
-                普通域名续费后，须在原到期日前重新保存 DNS 和主域名，才能延长配置的有效期。
-              </p>
-            )}
-          </fieldset>
-          <div className="z-footer">
-            <div aria-live="polite" className={note?.kind || 'small'}>
-              {note?.text || '记录公开可见。保存需钱包确认并支付网络手续费。'}
-              {note?.hash && (
-                <a href={EXPLORER + '/tx/' + note.hash} target="_blank" rel="noreferrer">
-                  {' '}
-                  查看交易 ↗
+            </section>
+            <fieldset disabled={pending}>
+              <div className="z-title">
+                <h3>网关访问方式</h3>
+                <a href={gatewayUrl(domain)} target="_blank" rel="noreferrer">
+                  访问当前网关 ↗
                 </a>
+              </div>
+              <div className="z-modes">
+                {formats.map(([key, name]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    data-mode={key}
+                    aria-pressed={key === mode}
+                    onClick={() => setMode(key)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {mode === 'web3' ? (
+                <>
+                  <label htmlFor="content-uri">Web3 内容地址</label>
+                  <input
+                    id="content-uri"
+                    placeholder="ipfs://…、ipns://… 或 ar://…"
+                    spellCheck="false"
+                    value={uri}
+                    onChange={(e) => setURI(e.target.value)}
+                  />
+                  <p className="small">
+                    原始内容地址公开上链，网关通过 HTTPS 打开。
+                    {!route && !state.route ? '留空会保留原主页设置。' : ''}
+                  </p>
+                </>
+              ) : mode === 'dns' ? (
+                <p className="small">
+                  网关将以 HTTP 跳到 @ 的首个公网 IPv4，找不到时使用公网 IPv6。请确认服务器支持直接用 IP
+                  访问，浏览器地址会改变。
+                </p>
+              ) : (
+                <p className="small">使用原有主页链接。保存此模式后，可在域名管理页编辑网址。</p>
               )}
+              <div className="z-preview" aria-live="polite">
+                <span>网关预览</span>
+                <span className={issue ? 'warn' : 'ok'}>{issue || preview}</span>
+              </div>
+              <div className="z-title">
+                <h3>
+                  DNS 与子域名 <small>{rows.length} / 24</small>
+                </h3>
+                <button
+                  type="button"
+                  id="add-record"
+                  disabled={rows.length >= 24}
+                  onClick={() => setRows([...rows, blank()])}
+                >
+                  ＋ 添加记录
+                </button>
+              </div>
+              <p className="small">
+                @ 表示根域，blog 对应 blog.{domain}，* 匹配未设置的子域。TTL 为 30–300 秒。通过 NodeLoc
+                DNS 直连时，地址记录优先于网关。
+              </p>
+              <datalist id="zone-types">
+                {Object.entries(wireTypes).map(([code, name]) => (
+                  <option key={code} value={code} label={name} />
+                ))}
+              </datalist>
+              {!rows.length && (
+                <div className="z-empty">尚无自定义记录，根域默认指向 NodeLoc 网关。</div>
+              )}
+              {rows.map((r, i) => (
+                <Row
+                  key={i}
+                  index={i + 1}
+                  row={r}
+                  change={(value) => setRows(rows.map((x, j) => (i === j ? value : x)))}
+                  remove={() => setRows(rows.filter((_, j) => i !== j))}
+                />
+              ))}
+              {!id && ns === 1 && (
+                <p className="small">
+                  普通域名续费后，须在原到期日前重新保存 DNS 和主域名，才能延长配置的有效期。
+                </p>
+              )}
+            </fieldset>
+          </div>
+          <div className="z-footer">
+            <div role="status" aria-live="polite" className={note?.kind || 'small'}>
+              <TransactionStatus kind={note?.kind} hash={note?.hash}>
+                {note?.text || '记录公开可见，保存需支付网络手续费。'}
+              </TransactionStatus>
             </div>
             <button
               type="button"

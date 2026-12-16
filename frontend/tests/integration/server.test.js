@@ -233,7 +233,9 @@ test('legacy paths, viewport, shared assets and routing hints', async () => {
   const headers = { 'x-nodeloc-view': 'explorer' };
   assert.ok(doc(await get('/', 'nloc.cc', 'GET', headers)).querySelector('#quick-name'));
   assert.ok(doc(await get('/index.html')).querySelector('#quick-name'));
-  assert.ok(doc(await get('/names.html?name=lezi.loc')).querySelector('#queryBtn.primary'));
+  const names = doc(await get('/names.html?name=lezi.loc'));
+  assert.ok(names.querySelector('#queryBtn.primary'));
+  assert.match(names.querySelector('meta[name=viewport]').content, /interactive-widget=resizes-content/);
   assert.ok(doc(await get('/add.html')).querySelector('#add-title'));
   const explorer = doc(await get('/', 'explorer.nloc.cc'));
   assert.match(explorer.querySelector('meta[name=viewport]').content, /initial-scale=1/);

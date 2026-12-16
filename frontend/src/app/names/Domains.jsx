@@ -7,7 +7,7 @@ import { Owned, useOwned } from './Owned';
 import { Result } from './Records';
 import { useWallet } from './useWallet';
 import { useActions } from './useActions';
-import { WalletPanel, Admin } from './WalletPanel';
+import { WalletPanel, Admin, Toast } from './WalletPanel';
 import ZoneManager from './ZoneManager';
 import { Migration, useMigration } from './Migration';
 
@@ -34,6 +34,10 @@ export default function Domains({ personal, preset }) {
   const refresh = () => setRevision((n) => n + 1);
   const wallet = useWallet(notify, revision);
   const { account } = wallet;
+  useEffect(() => {
+    // A receipt for the previous session will not update this account's UI.
+    setToast((value) => (['signing', 'pending'].includes(value?.kind) ? null : value));
+  }, [wallet.session]);
   const actions = useActions(wallet, notify, refresh);
   function manage(raw, focus = false) {
     const value = raw.trim().toLowerCase();
@@ -154,13 +158,9 @@ export default function Domains({ personal, preset }) {
             </p>
           </section>
         </div>
-        <WalletPanel
-          wallet={wallet}
-          path={url(personal, query.value)}
-          toast={toast}
-          close={() => setToast(null)}
-        />
+        <WalletPanel wallet={wallet} path={url(personal, query.value)} />
       </div>
+      <Toast toast={toast} close={() => setToast(null)} />
       {wallet.admin && <Admin key={account} {...common} />}
     </>
   );

@@ -109,7 +109,7 @@ function Record({ item, wallet, actions, move, mine, focus, connect, openZone })
       </div>
       {mine && NFT && (
         <button className="zone-link" data-edit-zone={domain} onClick={() => openZone(item)}>
-          Web3 主页 · DNS 与子域名 · 主域名 →
+          Web3 · DNS · 主域名 →
         </button>
       )}
       {item.route ? (
