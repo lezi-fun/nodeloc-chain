@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy } from '../../components/Wallets';
 import { gatewayUrl, targetUrl, validHome } from '../../lib/names';
 import { units } from '../../lib/format';
-import { voucher } from '../../lib/domains';
-import { EXPLORER, REGISTRAR, RESOLVER, NFT, ZERO, brief } from '../../lib/network';
+import { voucher, domains } from '../../lib/domains';
+import { EXPLORER, REGISTRAR, RESOLVER, NFT, ZERO, brief, watchNFT, watchHint } from '../../lib/network';
 import { localDate } from './Owned';
 
 function Editor({ item, actions, focus }) {
@@ -193,7 +193,7 @@ function Claim({ item, wallet, actions, notify, manage }) {
   );
 }
 export function Result(props) {
-  const { item, wallet, actions, manage } = props;
+  const { item, wallet, actions, manage, notify } = props;
   const { holder, label, domain, ns, price, expiry, id } = item;
   const [to, setTo] = useState('');
   const mine = holder === wallet.account,
@@ -211,7 +211,12 @@ export function Result(props) {
       to: free || id ? NFT : REGISTRAR,
       description: (free ? '抢注并铸造 NFT ' : '续费 ') + domain,
     });
-    if (success && free) manage(domain, true);
+    if (success && free) {
+      const minted = await domains.lookup(domain, wallet.account).catch(() => null);
+      if (minted?.id && !(await watchNFT(wallet.session?.p, minted.id)))
+        notify(watchHint(minted.id), 'warn');
+      manage(domain, true);
+    }
   }
   return (
     <section className={'result-card' + (mine ? ' managed' : '')}>

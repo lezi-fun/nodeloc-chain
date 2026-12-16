@@ -2,7 +2,7 @@
 import { id } from 'ethers';
 import { useState, useEffect, useRef } from 'react';
 import { domains } from '../../lib/domains';
-import { EXPLORER, NFT, REGISTRAR, ZERO } from '../../lib/network';
+import { EXPLORER, NFT, REGISTRAR, ZERO, watchNFT, watchHint } from '../../lib/network';
 
 export function useMigration({ personal, wallet, list, query }) {
   const [open, setOpen] = useState(null);
@@ -68,6 +68,11 @@ export function Migration({ item, move, actions, wallet, notify }) {
     if (step >= 3) {
       move(null);
       notify(domain + ' · 交易已确认。', 'ok');
+      if (step === 3 && !recover) {
+        const minted = await domains.lookup(domain, account).catch(() => null);
+        if (minted?.id && !(await watchNFT(wallet.session?.p, minted.id)))
+          notify(watchHint(minted.id), 'warn');
+      }
       return;
     }
     try {

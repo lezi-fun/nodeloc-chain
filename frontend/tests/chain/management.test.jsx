@@ -79,6 +79,12 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
       if (method === 'eth_accounts') return [alice.address];
       if (method === 'eth_chainId') return '0x135295c';
       if (method === 'eth_call') return stale ? '0x' + '0'.repeat(256) : rpc.request({ method, params });
+      if (method === 'wallet_watchAsset') {
+        assert.equal(params.type, 'ERC721');
+        assert.equal(params.options.address, nft.target.toLowerCase());
+        assert.ok(params.options.tokenId);
+        return true;
+      }
       assert.equal(method, 'eth_sendTransaction');
       assert.equal(params[0].from, alice.address.toLowerCase());
       const tx = await alice.sendTransaction(params[0]);
@@ -137,53 +143,53 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, text);
     el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   }
-  root.render(<Domains key="register" personal={false} preset="lezi.loc" />);
+  root.render(<Domains key="register" personal={false} preset="fresh.loc" />);
   await until(() => $('#registerBtn') && $('#accountInfo') && !$('#my-refresh').disabled);
   assert.equal(calls.includes('eth_requestAccounts'), false);
   assert.equal(sent.length, 0);
   $('#registerBtn').click();
-  await until(() => $('#recordLocUrl') && $('[data-manage="lezi.loc"]'));
-  await until(() => document.activeElement.id === 'recordLocUrl');
-  edit('#recordLocUrl', 'https://example.org/hello');
-  await until(() => !$('#recordLocBtn').disabled);
-  $('#recordLocBtn').click();
-  await until(() => $('#recordLocClear') && $('#toast').textContent.includes('已确认'));
-  assert.equal(await s.getRecord(1, 'lezi'), 'https://example.org/hello');
+  await until(() => $('#recordLocUrl') && $('[data-watch="fresh.loc"]'));
+  assert.ok(calls.includes('wallet_watchAsset'));
+  $('[data-watch="fresh.loc"]').click();
+  await until(() => $('#toast').textContent.includes('已添加到钱包'));
+  // Legacy V1 name for the migration flow below.
+  await (await r.registerLoc('lezi', { value: await r.priceOf('lezi') })).wait();
+  await (await s.setRecord(1, 'lezi', 'https://example.org/hello')).wait();
   root.render(<Domains key="mine" personal preset="" />);
   await until(() => $('#move')?.open);
   assert.equal($('#move-name').textContent, 'lezi.loc');
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 1);
   $('#move-cancel').click();
   await until(() => !$('#move'));
   $('#my-refresh').click();
   await wait(150);
   assert.ok(!$('#move'));
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 1);
   $('[data-move="lezi.loc"]').click();
   await until(() => $('#move-next'));
   $('#move-next').click();
   await until(() => $('#move-next')?.textContent === '确认转入域名');
-  assert.equal(sent.length, 3);
+  assert.equal(sent.length, 2);
   stale = true;
   $('#move-next').click();
   await until(() => $('#move-note')?.textContent.includes('地址不一致'));
-  assert.equal(sent.length, 3);
+  assert.equal(sent.length, 2);
   stale = false;
   $('#move-next').click();
   await until(() => $('#move-next')?.textContent === '铸造 NFT');
-  assert.equal(sent.length, 4);
-  assert.equal(sent[3].to, r.target.toLowerCase());
+  assert.equal(sent.length, 3);
+  assert.equal(sent[2].to, r.target.toLowerCase());
   $('#move-cancel').click();
   root.render(null);
   await until(() => !$('#mine'));
   root.render(<Domains key="reload" personal preset="" />);
   await until(() => $('.resume'));
-  assert.equal(sent.length, 4);
+  assert.equal(sent.length, 3);
   $('[data-move="lezi.loc"]').click();
   await until(() => $('#move-next')?.textContent === '铸造 NFT');
   $('#move-next').click();
-  await until(() => !$('#move') && $('#my-list').textContent.includes('ERC-721'));
-  assert.equal(sent.length, 5);
+  await until(() => !$('#move') && $('[data-manage="lezi.loc"]'));
+  assert.equal(sent.length, 4);
   assert.equal(await s.getRecord(1, 'lezi'), 'https://example.org/hello');
   $('[data-manage="lezi.loc"]').click();
   await until(() => $('#recordLocUrl'));
@@ -192,7 +198,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   $('#recordLocBtn').click();
   await until(
     () =>
-      sent.length === 6 && $('#toast').textContent.includes('Web3 主页 已确认') && $('#transferLocTo'),
+      sent.length === 5 && $('#toast').textContent.includes('Web3 主页 已确认') && $('#transferLocTo'),
   );
   const companion = new ethers.Contract(await nft.zone(), artifact.NodeLocZone.abi, alice);
   assert.equal((await companion.zoneFor(1, 'lezi')).route, 'ipns://example.org/index.html');
@@ -200,7 +206,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   edit('#transferLocTo', bob.address);
   await wait(30);
   $('#transferLocBtn').click();
-  await until(() => sent.length === 7 && !$('#my-list').children.length);
+  await until(() => sent.length === 6 && !$('[data-manage="lezi.loc"]'));
   assert.equal((await nft.inspect(1, 'lezi', bob.address)).holder, bob.address);
   assert.equal(await s.getRecord(1, 'lezi'), '');
   assert.equal((await companion.zoneFor(1, 'lezi')).route, '');
@@ -210,7 +216,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   assert.equal($('#registerNFT'), null);
   $('#registerBtn').click();
   await until(() => $('[data-zone="direct.loc"]') && $('#recordLocUrl'));
-  assert.equal(sent.length, 8);
+  assert.equal(sent.length, 7);
   assert.equal((await nft.inspect(1, 'direct', alice.address)).holder, alice.address);
   const z = new ethers.Contract(await nft.zone(), artifact.NodeLocZone.abi, alice);
   $('[data-zone="direct.loc"]').click();
@@ -225,7 +231,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   edit('#content-uri', 'ipns://example.org/home');
   await until(() => !$('#save-zone').disabled);
   $('#save-zone').click();
-  await until(() => !$('#zone-editor') && sent.length === 10);
+  await until(() => !$('#zone-editor') && sent.length === 9);
   const zone = await z.zoneFor(1, 'direct');
   assert.equal(zone.route, 'ipns://example.org/home');
   assert.equal(zone.records[0].data, '0x01010101');
@@ -281,7 +287,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   edit('[aria-label="主机名 3"]', '_app._tcp');
   edit('[aria-label="记录值 3"]', '0 5 80000 api.direct.loc');
   await until(() => $('#save-zone').disabled && $('#zone-editor .warn')?.textContent.includes('65535'));
-  assert.equal(sent.length, 10);
+  assert.equal(sent.length, 9);
   edit('[aria-label="记录值 3"]', '0 5 443 api.direct.loc');
   $('#add-record').click();
   await until(() => $('[aria-label="类型 4"]'));
@@ -294,7 +300,7 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   edit('[aria-label="记录值 4"]', 'deadbeef');
   await until(() => !$('#save-zone').disabled);
   $('#save-zone').click();
-  await until(() => !$('#zone-editor') && sent.length === 11);
+  await until(() => !$('#zone-editor') && sent.length === 10);
   const updated = (await z.zoneFor(1, 'direct')).records;
   assert.equal(updated[1].host, 'blog');
   assert.equal(updated[2].kind, 33n);
@@ -315,5 +321,5 @@ test('authorized wallet, register, edit, decline, resume, mint, transfer and dis
   w.dispatchEvent(new w.Event('focus'));
   await wait(160);
   assert.ok(!$('#accountInfo'));
-  assert.equal(sent.length, 11);
+  assert.equal(sent.length, 10);
 });

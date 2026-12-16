@@ -59,3 +59,21 @@ export async function switchNetwork(p) {
     await select();
   }
 }
+
+// EIP-747: ask the wallet to track a domain NFT. Returns false when the
+// wallet does not support ERC721 watchAsset (caller shows manual info).
+export async function watchNFT(p, tokenId) {
+  if (!p || !NFT || tokenId == null) return false;
+  try {
+    return (
+      (await request(p, 'wallet_watchAsset', {
+        type: 'ERC721',
+        options: { address: NFT, tokenId: String(tokenId) },
+      })) === true
+    );
+  } catch {
+    return false;
+  }
+}
+export const watchHint = (tokenId) =>
+  '钱包未自动添加，可在钱包 NFT 页手动添加：合约 ' + NFT + '，Token ID ' + tokenId + '。';

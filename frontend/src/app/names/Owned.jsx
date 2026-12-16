@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
 import { id } from 'ethers';
-import { NFT, ZERO, brief } from '../../lib/network';
+import { NFT, ZERO, brief, watchNFT, watchHint } from '../../lib/network';
 import { domains } from '../../lib/domains';
 import { gatewayUrl } from '../../lib/names';
 
@@ -113,7 +113,7 @@ function Artwork({ domain, edition }) {
   );
 }
 const soon = (d) => !!d.expiry && d.expiry <= Date.now() / 1000 + 30 * 86400;
-function Card({ item, personal, manage, move, openZone }) {
+function Card({ item, personal, manage, move, openZone, wallet, notify }) {
   const { domain, id, receiver, deposited, expiry, record } = item;
   const visit = (
     <a href={gatewayUrl(domain)} target="_blank" rel="noopener noreferrer">
@@ -140,6 +140,19 @@ function Card({ item, personal, manage, move, openZone }) {
       管理 · 设置跳转 →
     </button>
   );
+  const watch =
+    NFT && id ? (
+      <button
+        className="secondary"
+        data-watch={domain}
+        onClick={async () => {
+          if (await watchNFT(wallet.session?.p, id)) notify(domain + ' NFT 已添加到钱包。', 'ok');
+          else notify(watchHint(id), 'warn');
+        }}
+      >
+        添加到钱包
+      </button>
+    ) : null;
   if (!personal)
     return (
       <li>
@@ -150,6 +163,7 @@ function Card({ item, personal, manage, move, openZone }) {
         <div className="z-shortcuts">
           {edit}
           {zone}
+          {watch}
         </div>
       </li>
     );
@@ -183,6 +197,7 @@ function Card({ item, personal, manage, move, openZone }) {
         {zone}
         <div className="domain-actions">
           {edit}
+          {watch}
           {NFT && !deposited && !id && (
             <button className="secondary" data-move={domain} onClick={() => move(item)}>
               {receiver === ZERO ? '迁移 NFT' : '继续迁移'}
@@ -194,7 +209,7 @@ function Card({ item, personal, manage, move, openZone }) {
     </li>
   );
 }
-export function Owned({ wallet, list, refresh, personal, manage, move, openZone }) {
+export function Owned({ wallet, list, refresh, personal, manage, move, openZone, notify }) {
   const { account, balance } = wallet,
     { items, loading, cursor, partial } = list;
   const status = !account
@@ -255,7 +270,7 @@ export function Owned({ wallet, list, refresh, personal, manage, move, openZone 
       )}
       <ul id="my-list" aria-label="当前钱包持有的域名">
         {items.map((item) => (
-          <Card key={item.domain} {...{ item, personal, move, manage, openZone }} />
+          <Card key={item.domain} {...{ item, personal, move, manage, openZone, wallet, notify }} />
         ))}
       </ul>
       {cursor != null && !loading && (
