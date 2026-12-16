@@ -16,7 +16,7 @@ URL 记录：有有效记录则 302 跳转，没有则返回状态页（已注�
   DOMAIN_NFT_ADDRESS  可选，已核验的 ERC-721 域名合约地址
   BIND / PORT       监听地址与端口（默认 127.0.0.1:18081）
   NAMES_URL         域名管理页地址（默认 https://nloc.cc/names）
-  EXPLORER_URL      区块浏览器地址（默认 https://explorer.nloc.cc）
+  EXPLORER_URL      区块浏览器地址（默认 https://explorer2.nloc.cc）
 
 Resolver 接口（独立合约）：getRecord(uint8 namespace, string label)
 returns (string)，namespace 0 = .nodeloc，1 = .loc；仅当记录设置者
@@ -51,7 +51,7 @@ DOMAIN_NFT_ADDRESS = os.environ.get("DOMAIN_NFT_ADDRESS", "").strip()
 BIND = os.environ.get("BIND", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "18081"))
 NAMES_URL = os.environ.get("NAMES_URL", "https://nloc.cc/names")
-EXPLORER_URL = os.environ.get("EXPLORER_URL", "https://explorer.nloc.cc")
+EXPLORER_URL = os.environ.get("EXPLORER_URL", "https://explorer2.nloc.cc")
 
 CACHE_TTL = 15  # 秒；短缓存防刷 RPC，记录变更最多延迟这么久生效
 RPC_TIMEOUT = 8
