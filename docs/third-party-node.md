@@ -1,7 +1,7 @@
 # 第三方节点加入指南
 
 欢迎用自己的服务器为 NodeLoc 社区链提供节点服务。这是社区实验链，
-**不承诺任何收益**：挖矿奖励是链上规则（高度 33000 起 0.1 NLOC/块），
+**不承诺任何收益**：挖矿奖励是链上规则（高度 28000 起 0.1 NLOC/块），
 NLOC 与社区能量的兑换机制尚未落地，不要投入真钱。
 
 bootnode 只是入网引导：任何全节点都可以作 bootnode，不要求是种子节点。
@@ -24,7 +24,7 @@ enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f0
 StaticNodes = ["enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303"]
 ```
 
-不要用 `static-nodes.json`：v0.2.0 所用 Core-Geth 已废弃该文件，
+不要用 `static-nodes.json`：v0.2.1 所用 Core-Geth 已废弃该文件，
 启动时只报 `The static-nodes.json file is deprecated and ignored` 并忽略其内容，
 照旧教程放这个文件不会直连任何节点。
 

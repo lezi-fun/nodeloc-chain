@@ -21,10 +21,10 @@ PORT = int(os.environ.get("PORT", "18080"))
 DB_PATH = os.environ.get(
     "DB_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "explorer.db"))
 BLOCK_REWARD_WEI = 2 * 10 ** 18
-# Reward: 2 NLOC before 6500, 0.02 from 6500, 0.1 from 33000
+# Reward: 2 NLOC before 6500, 0.02 from 6500, 0.1 from 28000
 REWARD_ACTIVATION_HEIGHT = 6500
 BLOCK_REWARD_WEI_AFTER = 2 * 10 ** 16
-REWARD_INCREASE_HEIGHT = 33000
+REWARD_INCREASE_HEIGHT = 28000
 BLOCK_REWARD_WEI_INCREASED = 10 ** 17
 
 

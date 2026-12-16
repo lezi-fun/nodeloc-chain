@@ -1,3 +1,50 @@
+diff --git a/params/types/ctypes/ethash_reward.go b/params/types/ctypes/ethash_reward.go
+index 9fa182e..6bbbf91 100644
+--- a/params/types/ctypes/ethash_reward.go
++++ b/params/types/ctypes/ethash_reward.go
+@@ -23,6 +23,26 @@ import (
+ 	"github.com/holiman/uint256"
+ )
+ 
++// NodeLoc chain (chainId 20261212) reward schedule:
++//   - before 6500: 2 NLOC (genesis schedule)
++//   - 6500..27999: 0.02 NLOC (reduction decided 2026-12-13)
++//   - from 28000: 0.1 NLOC (increase decided 2026-12-15, activation
++//     brought forward from 33000 on 2026-12-16)
++//
++// Uncle rewards are fractions of the static reward, so they scale
++// proportionally. Blocks before each activation keep their original
++// reward, so existing history stays valid.
++var (
++	NodeLocChainID               = big.NewInt(20261212)
++	NodeLocRewardActivationBlock = uint64(6500)
++	// 0.02 NLOC in wei.
++	NodeLocBlockRewardAfterActivation = uint256.NewInt(2e16)
++	// Height at which the reward rises to 0.1 NLOC.
++	NodeLocRewardIncreaseBlock = uint64(28000)
++	// 0.1 NLOC in wei.
++	NodeLocBlockRewardAfterIncrease = uint256.NewInt(1e17)
++)
++
+ func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
+ 	// Select the correct block reward based on chain progression
+ 	blockReward := vars.FrontierBlockReward
+@@ -30,6 +50,15 @@ func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
+ 		return blockReward
+ 	}
+ 
++	if c.GetChainID() != nil && c.GetChainID().Cmp(NodeLocChainID) == 0 && n.IsUint64() {
++		if n.Uint64() >= NodeLocRewardIncreaseBlock {
++			return new(uint256.Int).Set(NodeLocBlockRewardAfterIncrease)
++		}
++		if n.Uint64() >= NodeLocRewardActivationBlock {
++			return new(uint256.Int).Set(NodeLocBlockRewardAfterActivation)
++		}
++	}
++
+ 	if c.IsEnabled(c.GetEthashEIP1234Transition, n) {
+ 		return vars.EIP1234FBlockReward
+ 	} else if c.IsEnabled(c.GetEthashEIP649Transition, n) {
 diff --git a/params/mutations/rewards_nodeloc_test.go b/params/mutations/rewards_nodeloc_test.go
 new file mode 100644
 index 0000000..9d65a02
@@ -78,49 +125,3 @@ index 0000000..9d65a02
 +		t.Errorf("other chain reward = %s, want 2e18", reward)
 +	}
 +}
-diff --git a/params/types/ctypes/ethash_reward.go b/params/types/ctypes/ethash_reward.go
-index 9fa182e..c1f9002 100644
---- a/params/types/ctypes/ethash_reward.go
-+++ b/params/types/ctypes/ethash_reward.go
-@@ -23,6 +23,25 @@ import (
- 	"github.com/holiman/uint256"
- )
- 
-+// NodeLoc chain (chainId 20261212) reward schedule:
-+//   - before 6500: 2 NLOC (genesis schedule)
-+//   - 6500..32999: 0.02 NLOC (reduction decided 2026-12-13)
-+//   - from 33000: 0.1 NLOC (increase decided 2026-12-15)
-+//
-+// Uncle rewards are fractions of the static reward, so they scale
-+// proportionally. Blocks before each activation keep their original
-+// reward, so existing history stays valid.
-+var (
-+	NodeLocChainID               = big.NewInt(20261212)
-+	NodeLocRewardActivationBlock = uint64(6500)
-+	// 0.02 NLOC in wei.
-+	NodeLocBlockRewardAfterActivation = uint256.NewInt(2e16)
-+	// Height at which the reward rises to 0.1 NLOC.
-+	NodeLocRewardIncreaseBlock = uint64(33000)
-+	// 0.1 NLOC in wei.
-+	NodeLocBlockRewardAfterIncrease = uint256.NewInt(1e17)
-+)
-+
- func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
- 	// Select the correct block reward based on chain progression
- 	blockReward := vars.FrontierBlockReward
-@@ -30,6 +49,15 @@ func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
- 		return blockReward
- 	}
- 
-+	if c.GetChainID() != nil && c.GetChainID().Cmp(NodeLocChainID) == 0 && n.IsUint64() {
-+		if n.Uint64() >= NodeLocRewardIncreaseBlock {
-+			return new(uint256.Int).Set(NodeLocBlockRewardAfterIncrease)
-+		}
-+		if n.Uint64() >= NodeLocRewardActivationBlock {
-+			return new(uint256.Int).Set(NodeLocBlockRewardAfterActivation)
-+		}
-+	}
-+
- 	if c.IsEnabled(c.GetEthashEIP1234Transition, n) {
- 		return vars.EIP1234FBlockReward
- 	} else if c.IsEnabled(c.GetEthashEIP649Transition, n) {
