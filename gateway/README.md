@@ -41,7 +41,7 @@ curl http://127.0.0.1:18081/healthz
 | `DOMAIN_NFT_ADDRESS` | 空 | 已核验的新版 NodeLocDomainNFT 主合约地址，用于识别持有人和读取链上解析 |
 | `BIND` / `PORT` | `127.0.0.1` / `18081` | 监听地址与端口 |
 | `NAMES_URL` | `https://nloc.cc/names` | 状态页引导去的域名管理页 |
-| `EXPLORER_URL` | `https://explorer2.nloc.cc` | 持有者地址链接的区块浏览器 |
+| `EXPLORER_URL` | `https://explorer.nloc.cc` | 持有者地址链接的区块浏览器 |
 
 ## systemd 示例
 

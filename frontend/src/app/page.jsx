@@ -116,7 +116,7 @@ export default function Home() {
           <h2>参与网络</h2>
           <p>查区块、地址和交易，或按文档运行节点。</p>
           <div className="actions card-actions">
-            <a className="btn" href={process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer2.nloc.cc'}>
+            <a className="btn" href={process.env.NEXT_PUBLIC_EXPLORER_URL || 'https://explorer.nloc.cc'}>
               查看区块浏览器 ↗
             </a>
             <a className="btn" href="https://github.com/lezi-fun/nodeloc-chain/blob/main/join.md">
