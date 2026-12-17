@@ -88,7 +88,8 @@ HOST_OLD_RE = re.compile(r"^([^.]+)\.(nodeloc|loc)\.(?:lezi\.chat|localhost)$")
 # 直达形式：设备 DNS 指向 NodeLoc DNS 服务器时，浏览器直接访问
 # alice.loc / alice.nodeloc，Host 即链上域名本身（仅 HTTP，无合法证书）。
 HOST_DIRECT_RE = re.compile(r"^([^.]+)\.(nodeloc|loc)$")
-ROOT_HOSTS = {"nloc.cc", "www.nloc.cc"}
+ROOT_HOSTS = {"nloc.cc", "app.nloc.cc", "www.nloc.cc", "explorer.nloc.cc",
+              "browser.nloc.cc", "rpc.nloc.cc", "rpc2.nloc.cc"}
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
 

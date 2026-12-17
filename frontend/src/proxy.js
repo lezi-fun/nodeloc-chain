@@ -6,7 +6,7 @@ export function proxy(req) {
   const explorer = role === 'explorer' || ['explorer.nloc.cc', 'browser.nloc.cc', 'explorer.localhost'].includes(host);
   const gateway =
     role === 'gateway' ||
-    (!['www.nloc.cc', 'rpc.nloc.cc', 'rpc2.nloc.cc'].includes(host) &&
+    (!['app.nloc.cc', 'www.nloc.cc', 'explorer.nloc.cc', 'browser.nloc.cc', 'rpc.nloc.cc', 'rpc2.nloc.cc'].includes(host) &&
       /\.(nloc\.cc|localhost|loc|nodeloc|lezi\.chat)$/.test(host));
   let target = '';
   if (explorer) {

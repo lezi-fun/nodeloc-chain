@@ -5,7 +5,7 @@ import { parseName, validLabel, pointsToSelf, validHome } from '../lib/names.js'
 
 export function fromHost(host) {
   const name = host.split(':')[0].toLowerCase().replace(/\.+$/, '');
-  if (['nloc.cc', 'www.nloc.cc', 'localhost', '127.0.0.1'].includes(name)) return '';
+  if (['nloc.cc', 'app.nloc.cc', 'www.nloc.cc', 'explorer.nloc.cc', 'browser.nloc.cc', 'rpc.nloc.cc', 'rpc2.nloc.cc', 'localhost', '127.0.0.1'].includes(name)) return '';
   let m = /^([^.]+)_nl\.(?:nloc\.cc|localhost)$/.exec(name);
   if (m) return m[1] + '.nodeloc';
   m = /^([^.]+)\.(loc|nodeloc)(?:\.(?:lezi\.chat|localhost))?$/.exec(name);
