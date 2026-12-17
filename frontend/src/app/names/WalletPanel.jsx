@@ -26,13 +26,13 @@ export function WalletPanel({ wallet, path }) {
     <div className="column">
       <section className="card" id="wallet-panel" aria-labelledby="wallet-heading">
         <div className="card-label">02 / 钱包</div>
-        <h2 id="wallet-heading">连接钱包</h2>
-        <p>优先恢复上次使用的钱包。修改记录时需要持有者签名。</p>
+        <h2 id="wallet-heading">{account ? '我的钱包' : '连接钱包'}</h2>
+        {!account && <p>优先恢复上次使用的钱包。修改记录时需要持有者签名。</p>}
         {!account ? (
           <Choices {...wallet} onSelect={wallet.connect} />
         ) : (
           <div id="accountBox">
-            <div className="status" id="accountInfo" role="status">
+            <div className="status" id="accountInfo" role="status" tabIndex={-1}>
               已连接 <span className="mono">{account}</span>
               {balance != null && (
                 <>

@@ -195,7 +195,19 @@ test('navigation, controls, artwork and style rules match the legacy sources', a
         el.getAttribute('href'),
         el.textContent.replace(/\s+/g, ''),
       ]);
-    assert.deepEqual(describe(after), describe(before), key);
+    const expected = describe(before);
+    if (key === 'names') {
+      // The Next.js wallet has a transfer panel in addition to the legacy controls.
+      const contracts = expected.findIndex((row) => row[0] === 'h2' && row[3] === '合约地址');
+      assert.notEqual(contracts, -1);
+      expected.splice(contracts + 1, 0, ['div', 'card-label', null, '03/转账']);
+      const send = after.querySelector('section[aria-labelledby="send-heading"]');
+      assert.ok(send.querySelector('input#sendTo'));
+      assert.ok(send.querySelector('input#sendAmount[inputmode="decimal"]'));
+      assert.ok(send.querySelector('button.primary:disabled'));
+      assert.ok(after.querySelector('link[href="/styles/domains.css"]'));
+    }
+    assert.deepEqual(describe(after), expected, key);
     assert.equal(after.title, before.title);
     if (key === 'index') {
       const paths = (d) =>

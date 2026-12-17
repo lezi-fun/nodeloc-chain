@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { parseEther } from 'ethers';
 import { ADDRESS, ZERO, request, HASH } from '../../lib/network';
+import { waitForReceipt } from './useActions';
 import { parseName } from '../../lib/names';
 import { domains } from '../../lib/domains';
 import { boundWallet } from '../../lib/zone';
@@ -65,18 +66,37 @@ export function Send({ wallet, notify }) {
     }
     const target = resolved && resolved.input === to.trim().toLowerCase() ? resolved : await resolve();
     if (!target) return;
-    if (!confirm('确认向 ' + (target.name || target.address) + ' 转 ' + amount + ' NLOC？\n实际地址：' + target.address))
+    if (
+      !confirm(
+        '确认向 ' +
+          (target.name || target.address) +
+          ' 转 ' +
+          amount +
+          ' NLOC？\n实际地址：' +
+          target.address,
+      )
+    )
       return;
     setBusy(true);
+    let hash;
+    const session = wallet.session;
     try {
       await wallet.ready();
-      const hash = await request(wallet.session.p, 'eth_sendTransaction', [
+      notify('正在请求钱包确认转账…', 'signing');
+      hash = await request(wallet.session.p, 'eth_sendTransaction', [
         { from: wallet.account, to: target.address, value: '0x' + value.toString(16) },
       ]);
-      if (!HASH.test(hash)) throw Error('钱包未返回有效交易哈希。');
+      if (!HASH.test(hash)) {
+        hash = null;
+        throw Error('钱包未返回有效交易哈希。');
+      }
+      if (wallet.current.current !== session) return;
       notify('已发送 ' + amount + ' NLOC，等待确认。', 'pending', hash);
+      await waitForReceipt(hash);
+      if (wallet.current.current === session) notify('转账 ' + amount + ' NLOC 已确认。', 'ok', hash);
     } catch (e) {
-      notify(e.code === 4001 ? '你取消了交易。' : e.message || '转账失败', 'warn');
+      if (wallet.current.current === session)
+        notify(e.code === 4001 ? '你取消了交易。' : e.message || '转账失败', 'warn', hash);
     } finally {
       setBusy(false);
     }
@@ -117,15 +137,24 @@ export function Send({ wallet, notify }) {
         <p className="small" role="status">
           {resolved.name ? resolved.name + ' → ' : ''}
           <span className="mono">{resolved.address}</span>
-          {resolved.source === 'bound' ? '（绑定钱包）' : resolved.source === 'holder' ? '（未绑定，回退持有人）' : ''}
+          {resolved.source === 'bound'
+            ? '（绑定钱包）'
+            : resolved.source === 'holder'
+              ? '（未绑定，回退持有人）'
+              : ''}
         </p>
       )}
-      <div className="row" style={{ marginTop: 10 }}>
+      <div className="row send-actions">
         <button type="button" disabled={busy || !to.trim()} onClick={resolve}>
           解析收款人
         </button>
-        <button type="button" className="primary" disabled={busy || !to.trim() || !amount.trim()} onClick={send}>
-          发送
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || !to.trim() || !amount.trim()}
+          onClick={send}
+        >
+          {busy ? '处理中…' : '发送'}
         </button>
       </div>
     </section>

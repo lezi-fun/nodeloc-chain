@@ -51,7 +51,15 @@ export default function Domains({ personal, preset }) {
     let active = true;
     const name = parseName(query.value);
     const done = (data) => {
-      if (active) setResponse({ query, account, revision, ...data });
+      if (!active) return;
+      // A background refresh after a receipt must not steal focus from the active dialog.
+      setResponse((previous) => ({
+        query,
+        account,
+        revision,
+        ...data,
+        focus: query.focus && (previous?.query !== query || previous?.account !== account),
+      }));
     };
     if (!name) {
       done({ error: '请检查名字，使用 3–32 位小写字母、数字或连字符，避开保留名。' });
@@ -94,7 +102,7 @@ export default function Domains({ personal, preset }) {
       {item && <Migration {...common} item={item} />}
       <div className="tool-grid">
         <div className="column">
-          <section className="card" aria-labelledby="search-heading">
+          <section className="card domain-search" aria-labelledby="search-heading">
             <div className="card-label">01 / 查询</div>
             <h2 id="search-heading">{personal ? '管理域名' : '查找和管理域名'}</h2>
             <label className="search-label" htmlFor="labelInput">
@@ -111,7 +119,7 @@ export default function Domains({ personal, preset }) {
                 id="labelInput"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="输入完整域名，如 alice.loc"
+                placeholder="如 lezi.loc"
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck="false"
@@ -138,7 +146,7 @@ export default function Domains({ personal, preset }) {
                       item={item}
                       {...common}
                       connect={connect}
-                      focus={query.focus && focus === item}
+                      focus={current.focus && focus === item}
                     />
                   ))
               )}

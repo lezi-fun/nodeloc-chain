@@ -2,11 +2,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { domains } from '../../lib/domains';
 import { decodeRows, encodeRows, gatewayTarget, splitWalletRows, walletRow } from '../../lib/zone';
-import { ADDRESS, ZERO } from '../../lib/network';
+import { ADDRESS, ZERO, brief } from '../../lib/network';
 import { groups, samples, hints, wireTypes } from '../../lib/rdata';
 import { gatewayUrl } from '../../lib/names';
 import TransactionStatus from './TransactionStatus';
 
+import Icon from './Icon';
+const panels = ['网关主页', 'DNS 记录', '收款钱包'];
 const formats = [
   ['web3', 'Web3'],
   ['dns', '跟随 DNS'],
@@ -137,6 +139,26 @@ function Row({ row, index, change, remove }) {
 }
 export default function ZoneManager({ item, actions, wallet, notify, close }) {
   const dialog = useRef(null);
+  const [panel, setPanel] = useState(0);
+  const [closing, setClosing] = useState(false);
+  const body = useRef(null);
+  function selectPanel(next) {
+    if (next !== panel) setNote((old) => (old?.kind === 'ok' ? null : old));
+    setPanel(next);
+    if (body.current) body.current.scrollTop = 0;
+  }
+  function navigate(e, index) {
+    const next = {
+      ArrowRight: (index + 1) % panels.length,
+      ArrowLeft: (index + panels.length - 1) % panels.length,
+      Home: 0,
+      End: panels.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    selectPanel(next);
+    e.currentTarget.parentElement.children[next].focus();
+  }
   const { label, domain, ns, id, record } = item;
   const [state, setState] = useState(null);
   const [rows, setRows] = useState([]);
@@ -189,7 +211,7 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
       active = false;
     };
   }, [account, label, ns, record, retry]);
-  const active = () => !!dialog.current?.open;
+  const active = () => !!dialog.current?.open && !dialog.current.dataset.closing;
   function report(text, kind, hash) {
     if (active()) setNote({ text, kind, hash });
     else notify(text, kind, hash);
@@ -198,8 +220,7 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
   let encoded, preview, issue;
   try {
     const bound = walletAddr.trim().toLowerCase();
-    if (bound && (!ADDRESS.test(bound) || bound === ZERO))
-      throw Error('绑定钱包地址格式不对，请检查。');
+    if (bound && (!ADDRESS.test(bound) || bound === ZERO)) throw Error('绑定钱包地址格式不对，请检查。');
     encoded = encodeRows(bound ? [...rows, walletRow(bound)] : rows, domain);
     if (mode === 'web3' && !route && state?.route)
       throw Error('请填写 Web3 内容地址，或切换到主页链接。');
@@ -208,15 +229,37 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
     issue = e.message;
   }
   const isPrimary = state?.primary === domain;
-  const changed =
-    state &&
-    (state.route !== route ||
-      JSON.stringify(rows) !== JSON.stringify(state.initial) ||
-      walletAddr.trim().toLowerCase() !== state.initialWallet);
+  const walletChanged = state && walletAddr.trim().toLowerCase() !== state.initialWallet;
+  const limit = walletAddr.trim() ? 23 : 24;
+  const contentChanged =
+    state && (state.route !== route || JSON.stringify(rows) !== JSON.stringify(state.initial));
+  const changed = contentChanged || walletChanged;
+  // The suggested receiving address is prefilled, even on the first visit.
+  const edited =
+    contentChanged ||
+    (walletChanged && walletAddr.trim().toLowerCase() !== (state.initialWallet || account));
   const pending = actions.pending;
+  function dismiss() {
+    if (closing) return;
+    if (
+      window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches &&
+      dialog.current?.animate
+    ) {
+      setClosing(true);
+      dialog.current
+        .animate(
+          [
+            { opacity: 1, transform: 'translateY(0)' },
+            { opacity: 0, transform: 'translateY(16px)' },
+          ],
+          { duration: 160, easing: 'ease-in', fill: 'forwards' },
+        )
+        .finished.then(close, () => {});
+    } else close();
+  }
   function leave() {
-    if (changed && !pending && !confirm('放弃尚未保存的修改？')) return;
-    close();
+    if (edited && !pending && !confirm('放弃尚未保存的修改？')) return;
+    dismiss();
   }
   async function send(primary = false) {
     const method = primary ? (isPrimary ? 'clearPrimary' : 'setPrimary') : 'setZone';
@@ -236,7 +279,7 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
     if (!success || !active()) return;
     if (primary) setState((prev) => ({ ...prev, primary: isPrimary ? '' : domain }));
     else {
-      close();
+      dismiss();
       notify(domain + ' 已保存，网关约 15 秒更新。DNS 还需等待缓存到期。', 'ok');
     }
   }
@@ -244,6 +287,8 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
     <dialog
       id="zone-editor"
       ref={dialog}
+      data-closing={closing || undefined}
+      inert={closing}
       aria-labelledby="zone-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -256,129 +301,176 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
           <h2 id="zone-title">{domain}</h2>
         </div>
         <button type="button" aria-label="关闭解析管理" onClick={leave}>
-          关闭
+          <Icon name="close" />
         </button>
       </div>
       {error ? (
-        <p className="warn">
+        <p className="warn z-loading">
           {error} <button onClick={() => setRetry((n) => n + 1)}>重试</button>
         </p>
       ) : !state ? (
-        <p role="status">正在读取链上配置…</p>
+        <p className="z-loading" role="status">
+          <span className="tx-spinner" aria-hidden="true" />
+          正在读取链上配置…
+        </p>
       ) : (
         <>
-          <div className="z-body">
-            <section className="z-primary">
-              <div>
-                <strong>{isPrimary ? '当前主域名' : '钱包主域名'}</strong>
-                <p className="small">
-                  {state.primary
-                    ? '已选 ' + state.primary
-                    : '选择后，区块浏览器会在钱包地址旁显示此域名。'}
-                </p>
-              </div>
-              <button type="button" id="set-primary" disabled={pending} onClick={() => send(true)}>
-                {isPrimary ? '取消主域名' : '设为主域名'}
+          <div className="z-tabs" role="tablist" aria-label="解析设置" style={{ '--tab': panel }}>
+            {panels.map((name, i) => (
+              <button
+                type="button"
+                role="tab"
+                key={name}
+                id={'z-tab-' + i}
+                aria-selected={panel === i}
+                aria-controls={'z-panel-' + i}
+                tabIndex={panel === i ? 0 : -1}
+                onKeyDown={(e) => navigate(e, i)}
+                onClick={() => selectPanel(i)}
+              >
+                {name}
               </button>
-            </section>
-            <section className="z-primary" style={{ marginTop: 12 }}>
-              <div style={{ flex: 1 }}>
-                <strong>绑定收款钱包</strong>
+            ))}
+          </div>
+          <div className="z-body" ref={body}>
+            <fieldset disabled={pending}>
+              <div role="tabpanel" id="z-panel-0" aria-labelledby="z-tab-0" hidden={panel !== 0}>
+                <section className="z-primary">
+                  <div>
+                    <strong>{isPrimary ? '当前主域名' : '钱包主域名'}</strong>
+                    <p className="small">
+                      {state.primary ? '已选 ' + state.primary : '在浏览器中作为钱包名称显示'}
+                    </p>
+                  </div>
+                  <button type="button" id="set-primary" onClick={() => send(true)}>
+                    <Icon name="star" />
+                    {isPrimary ? '取消主域名' : '设为主域名'}
+                  </button>
+                </section>
+                <div className="z-title">
+                  <h3>网关访问方式</h3>
+                  <a href={gatewayUrl(domain)} target="_blank" rel="noreferrer">
+                    访问当前网关 ↗
+                  </a>
+                </div>
+                <div className="z-modes">
+                  {formats.map(([key, name]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      data-mode={key}
+                      aria-pressed={key === mode}
+                      onClick={() => setMode(key)}
+                    >
+                      <Icon name={key === 'web3' ? 'globe' : key === 'url' ? 'link' : 'dns'} />
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                <div key={mode} className="mode-content">
+                  {mode === 'web3' ? (
+                    <>
+                      <label htmlFor="content-uri">Web3 内容地址</label>
+                      <input
+                        id="content-uri"
+                        placeholder="ipfs://…、ipns://… 或 ar://…"
+                        spellCheck="false"
+                        value={uri}
+                        onChange={(e) => setURI(e.target.value)}
+                      />
+                      <p className="small">
+                        网关通过 HTTPS 打开，原始内容地址会公开上链。
+                        {!route && !state.route ? '留空会保留原主页设置。' : ''}
+                      </p>
+                    </>
+                  ) : mode === 'dns' ? (
+                    <p className="small">
+                      网关将以 HTTP 跳到 @ 的首个公网 IPv4，找不到时使用公网 IPv6。请确认服务器支持直接用
+                      IP 访问，浏览器地址会改变。
+                    </p>
+                  ) : (
+                    <p className="small">使用原有主页链接。保存此模式后，可在域名管理页编辑网址。</p>
+                  )}
+                </div>
+                <div className="z-preview" aria-live="polite">
+                  <span>网关预览</span>
+                  <span className="ok">{preview || '—'}</span>
+                </div>
+              </div>
+              <div role="tabpanel" id="z-panel-1" aria-labelledby="z-tab-1" hidden={panel !== 1}>
+                <div className="z-title">
+                  <h3>
+                    DNS 与子域名{' '}
+                    <small>
+                      {rows.length} / {limit}
+                    </small>
+                  </h3>
+                  <button
+                    type="button"
+                    id="add-record"
+                    disabled={rows.length >= limit}
+                    onClick={() => setRows([...rows, blank()])}
+                  >
+                    ＋ 添加记录
+                  </button>
+                </div>
+                <details className="z-guide">
+                  <summary>
+                    主机名与 TTL 说明 <Icon name="down" />
+                  </summary>
+                  <p className="small">
+                    @ 表示根域，blog 对应 blog.{domain}，* 匹配未设置的子域。TTL 为 30–300 秒。通过
+                    NodeLoc DNS 直连时，地址记录优先于网关。
+                    {walletAddr.trim() && '收款钱包占用一条 TXT 记录。'}
+                  </p>
+                </details>
+                <datalist id="zone-types">
+                  {Object.entries(wireTypes).map(([code, name]) => (
+                    <option key={code} value={code} label={name} />
+                  ))}
+                </datalist>
+                {!rows.length && (
+                  <div className="z-empty">
+                    <Icon name="dns" />
+                    暂无自定义记录。添加记录即可配置子域名。
+                  </div>
+                )}
+                {rows.map((r, i) => (
+                  <Row
+                    key={i}
+                    index={i + 1}
+                    row={r}
+                    change={(value) => setRows(rows.map((x, j) => (i === j ? value : x)))}
+                    remove={() => setRows(rows.filter((_, j) => i !== j))}
+                  />
+                ))}
+              </div>
+              <div role="tabpanel" id="z-panel-2" aria-labelledby="z-tab-2" hidden={panel !== 2}>
+                <div className="z-title">
+                  <h3>绑定收款钱包</h3>
+                  <button type="button" onClick={() => setWalletAddr(account)}>
+                    使用当前钱包
+                  </button>
+                </div>
                 <p className="small">
-                  别人转账输入 {domain} 即可解析到此地址（ENS 式收款名）。默认当前钱包，可改成其他地址；清空则回退到域名持有人地址。保存解析时一并上链。
+                  别人向 {domain} 转账时，将解析到以下地址。清空后使用域名持有人的地址。
                 </p>
-                <input
+                <label className="search-label" htmlFor="zone-wallet">
+                  收款地址
+                </label>
+                <textarea
+                  id="zone-wallet"
                   aria-label="绑定收款钱包地址"
+                  className="mono"
+                  rows="2"
                   value={walletAddr}
                   onChange={(e) => setWalletAddr(e.target.value)}
-                  placeholder={account}
+                  placeholder="未绑定，使用持有人地址"
                   spellCheck="false"
                   autoCapitalize="none"
-                  style={{ width: '100%', marginTop: 8, padding: 8, borderRadius: 8 }}
                 />
+                <p className="small">保存时会将此地址作为 _wallet TXT 记录公开上链。请核对完整地址。</p>
               </div>
-            </section>
-            <fieldset disabled={pending}>
-              <div className="z-title">
-                <h3>网关访问方式</h3>
-                <a href={gatewayUrl(domain)} target="_blank" rel="noreferrer">
-                  访问当前网关 ↗
-                </a>
-              </div>
-              <div className="z-modes">
-                {formats.map(([key, name]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    data-mode={key}
-                    aria-pressed={key === mode}
-                    onClick={() => setMode(key)}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-              {mode === 'web3' ? (
-                <>
-                  <label htmlFor="content-uri">Web3 内容地址</label>
-                  <input
-                    id="content-uri"
-                    placeholder="ipfs://…、ipns://… 或 ar://…"
-                    spellCheck="false"
-                    value={uri}
-                    onChange={(e) => setURI(e.target.value)}
-                  />
-                  <p className="small">
-                    原始内容地址公开上链，网关通过 HTTPS 打开。
-                    {!route && !state.route ? '留空会保留原主页设置。' : ''}
-                  </p>
-                </>
-              ) : mode === 'dns' ? (
-                <p className="small">
-                  网关将以 HTTP 跳到 @ 的首个公网 IPv4，找不到时使用公网 IPv6。请确认服务器支持直接用 IP
-                  访问，浏览器地址会改变。
-                </p>
-              ) : (
-                <p className="small">使用原有主页链接。保存此模式后，可在域名管理页编辑网址。</p>
-              )}
-              <div className="z-preview" aria-live="polite">
-                <span>网关预览</span>
-                <span className={issue ? 'warn' : 'ok'}>{issue || preview}</span>
-              </div>
-              <div className="z-title">
-                <h3>
-                  DNS 与子域名 <small>{rows.length} / 24</small>
-                </h3>
-                <button
-                  type="button"
-                  id="add-record"
-                  disabled={rows.length >= 24}
-                  onClick={() => setRows([...rows, blank()])}
-                >
-                  ＋ 添加记录
-                </button>
-              </div>
-              <p className="small">
-                @ 表示根域，blog 对应 blog.{domain}，* 匹配未设置的子域。TTL 为 30–300 秒。通过 NodeLoc
-                DNS 直连时，地址记录优先于网关。
-              </p>
-              <datalist id="zone-types">
-                {Object.entries(wireTypes).map(([code, name]) => (
-                  <option key={code} value={code} label={name} />
-                ))}
-              </datalist>
-              {!rows.length && (
-                <div className="z-empty">尚无自定义记录，根域默认指向 NodeLoc 网关。</div>
-              )}
-              {rows.map((r, i) => (
-                <Row
-                  key={i}
-                  index={i + 1}
-                  row={r}
-                  change={(value) => setRows(rows.map((x, j) => (i === j ? value : x)))}
-                  remove={() => setRows(rows.filter((_, j) => i !== j))}
-                />
-              ))}
               {!id && ns === 1 && (
                 <p className="small">
                   普通域名续费后，须在原到期日前重新保存 DNS 和主域名，才能延长配置的有效期。
@@ -388,9 +480,24 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
           </div>
           <div className="z-footer">
             <div role="status" aria-live="polite" className={note?.kind || 'small'}>
-              <TransactionStatus kind={note?.kind} hash={note?.hash}>
-                {note?.text || '记录公开可见，保存需支付网络手续费。'}
-              </TransactionStatus>
+              {note && (
+                <TransactionStatus kind={note.kind} hash={note.hash}>
+                  {note.text}
+                </TransactionStatus>
+              )}
+              {!pending &&
+                (issue ? (
+                  <div className="warn">{issue}</div>
+                ) : (
+                  <div className="z-cost">
+                    {walletChanged && (
+                      <button type="button" onClick={() => selectPanel(2)}>
+                        {walletAddr.trim() ? '同时绑定 ' + brief(walletAddr.trim()) : '同时解除收款绑定'}
+                      </button>
+                    )}
+                    公开上链，需支付网络费
+                  </div>
+                ))}
             </div>
             <button
               type="button"
@@ -401,7 +508,7 @@ export default function ZoneManager({ item, actions, wallet, notify, close }) {
               }
               onClick={() => send()}
             >
-              保存解析
+              {pending ? '等待交易确认' : '保存解析'}
             </button>
           </div>
         </>

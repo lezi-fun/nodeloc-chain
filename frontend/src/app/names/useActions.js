@@ -3,6 +3,19 @@ import { useRef, useState } from 'react';
 import { rpc, request, ADDRESS, HASH, REGISTRAR, RESOLVER, NFT, ZERO } from '../../lib/network';
 import { registrar, resolver, wrapper, domains, typedVoucher, read, zoneABI } from '../../lib/domains';
 
+export async function waitForReceipt(hash) {
+  const deadline = Date.now() + 120000;
+  let receipt;
+  do {
+    receipt = await rpc('eth_getTransactionReceipt', [hash]).catch(() => null);
+    if (receipt) break;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  } while (Date.now() < deadline);
+  if (!['0x1', '0x0'].includes(receipt?.status))
+    throw Error('交易状态待确认。请核对链上结果，避免重复提交。');
+  if (receipt.status === '0x0') throw Error('交易已回滚。');
+}
+
 export function useActions(wallet, notify, refresh) {
   const { session, current, account, ready } = wallet;
   const [pending, setPending] = useState(false);
@@ -111,16 +124,7 @@ export function useActions(wallet, notify, refresh) {
       }
       if (current.current !== session) return false;
       report('已发送，等待确认 · ' + description, 'pending', hash);
-      const deadline = Date.now() + 120000;
-      let receipt;
-      do {
-        receipt = await rpc('eth_getTransactionReceipt', [hash]).catch(() => null);
-        if (receipt) break;
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-      } while (Date.now() < deadline);
-      if (!['0x1', '0x0'].includes(receipt?.status))
-        throw Error('交易状态待确认。请核对链上结果，避免重复提交。');
-      if (receipt.status === '0x0') throw Error('交易已回滚。');
+      await waitForReceipt(hash);
       if (current.current !== session) return false;
       refresh();
       if (

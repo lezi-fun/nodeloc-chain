@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Icon from './Icon';
 import { Copy } from '../../components/Wallets';
 import { gatewayUrl, targetUrl, validHome } from '../../lib/names';
 import { units } from '../../lib/format';
@@ -12,7 +13,7 @@ function Editor({ item, actions, focus }) {
   const [value, setValue] = useState(record || '');
   const input = useRef();
   useEffect(() => {
-    if (focus) {
+    if (focus && !document.querySelector('dialog[open]')) {
       input.current.scrollIntoView({ block: 'center' });
       input.current.focus({ preventScroll: true });
     }
@@ -109,7 +110,9 @@ function Record({ item, wallet, actions, move, mine, focus, connect, openZone })
       </div>
       {mine && NFT && (
         <button className="zone-link" data-edit-zone={domain} onClick={() => openZone(item)}>
-          Web3 · DNS · 主域名 →
+          <Icon name="settings" />
+          解析管理 <span>Web3 / DNS / 收款</span>
+          <Icon name="arrow" />
         </button>
       )}
       {item.route ? (
@@ -180,8 +183,7 @@ function Claim({ item, wallet, actions, notify, manage }) {
       notify(err.message, 'warn');
     }
   }
-  const autoReady =
-    auto && auto.label === label && wallet.account && auto.claimant === wallet.account;
+  const autoReady = auto && auto.label === label && wallet.account && auto.claimant === wallet.account;
   const fired = useRef(false);
   useEffect(() => {
     if (!autoReady || fired.current) return;
@@ -258,6 +260,15 @@ export function Result(props) {
     free = holder === ZERO;
   const tag = mine ? '你持有' : free ? (ns ? '可注册' : '未认领') : ns ? '已注册' : '已认领';
   const fee = price === null ? '—' : units(price, 18, false);
+  const result = useRef();
+  useEffect(() => {
+    if (
+      props.focus &&
+      !document.querySelector('dialog[open]') &&
+      (item.route || item.route === null || item.deposited)
+    )
+      result.current?.scrollIntoView({ block: 'start' });
+  }, [props.focus, item.route, item.deposited]);
   const transfer = ns ? 'transferLoc' : 'transferId';
   async function pay() {
     if (price === null || (free && !NFT)) return;
@@ -277,7 +288,7 @@ export function Result(props) {
     }
   }
   return (
-    <section className={'result-card' + (mine ? ' managed' : '')}>
+    <section ref={result} className={'result-card' + (mine ? ' managed' : '')}>
       <h3>
         {domain}
         <span className={'tag ' + (mine ? 'mine' : free ? 'free' : 'taken')}>{tag}</span>
@@ -316,47 +327,59 @@ export function Result(props) {
           <div className="status">
             持有者{' '}
             <span className="mono">
-              <a href={EXPLORER + '/address/' + holder} target="_blank" rel="noopener">
-                {holder}
+              <a
+                href={EXPLORER + '/address/' + holder}
+                target="_blank"
+                rel="noopener"
+                title={holder}
+                aria-label={holder}
+              >
+                {mine ? brief(holder) : holder}
               </a>
             </span>
             <br />
             {ns
-              ? '到期 ' + localDate(expiry) + '（续费 ' + fee + ' NLOC / 365 天）'
+              ? '到期 ' + localDate(expiry) + (mine ? '' : '（续费 ' + fee + ' NLOC / 365 天）')
               : '永久有效，不用续费。'}
           </div>
           <Record {...props} mine={mine} />
           {mine && (
-            <>
-              {!!ns && (
-                <button
-                  className="primary"
-                  id="renewBtn"
-                  disabled={actions.pending || price === null}
-                  onClick={() => pay()}
-                >
-                  续费 365 天（{fee} NLOC）
-                </button>
-              )}
-              <div className="row">
-                <input
-                  id={transfer + 'To'}
-                  aria-label={ns ? '注册名转让接收地址' : '身份名转让接收地址'}
-                  placeholder="转让到地址 0x…"
-                  autoComplete="off"
-                  spellCheck="false"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                />
-                <button
-                  id={transfer + 'Btn'}
-                  disabled={actions.pending}
-                  onClick={() => actions.transfer(item, to)}
-                >
-                  转让
-                </button>
+            <details className="manage-more">
+              <summary>
+                {ns ? '续费与转让' : '转让域名'}
+                <Icon name="down" />
+              </summary>
+              <div className="manage-controls">
+                {!!ns && (
+                  <button
+                    className="primary"
+                    id="renewBtn"
+                    disabled={actions.pending || price === null}
+                    onClick={() => pay()}
+                  >
+                    续费 365 天（{fee} NLOC）
+                  </button>
+                )}
+                <div className="row">
+                  <input
+                    id={transfer + 'To'}
+                    aria-label={ns ? '注册名转让接收地址' : '身份名转让接收地址'}
+                    placeholder="转让到地址 0x…"
+                    autoComplete="off"
+                    spellCheck="false"
+                    value={to}
+                    onChange={(e) => setTo(e.target.value)}
+                  />
+                  <button
+                    id={transfer + 'Btn'}
+                    disabled={actions.pending}
+                    onClick={() => actions.transfer(item, to)}
+                  >
+                    转让
+                  </button>
+                </div>
               </div>
-            </>
+            </details>
           )}
         </>
       )}

@@ -1,0 +1,178 @@
+/* Domain workspace. The shared names.css is also used by the static fallback. */
+:root{--ease-out:cubic-bezier(.2,.8,.2,1);--edge:#263a42}
+body{background:radial-gradient(ellipse 80% 580px at 82% 0,#10322f77,transparent),var(--ink)}
+.domain-icon{width:18px;height:18px;flex:none;vertical-align:middle}
+.main{padding-block:clamp(24px,4vw,54px) 64px}
+#mine{border:0;overflow:visible;padding:0;background:none;margin:0 0 32px}
+#mine::after{display:none}
+#mine h1{font-size:clamp(1.85rem,3.2vw,2.65rem);line-height:1.25}
+#mine .eyebrow{font-size:.69rem;letter-spacing:.16em}
+#mine .mine-head{align-items:center;gap:16px}
+#my-status{font-size:.88rem;margin-top:10px}
+#my-refresh{background:#14222a8c;font-weight:500}
+#my-refresh:disabled{opacity:.72}
+.personal #mine .overview-metrics{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:0;margin-top:24px;
+  padding-block:16px;border-block:1px solid var(--edge)}
+#mine .overview-metrics div{padding:0 clamp(10px,3vw,36px);background:none;border:none;border-radius:0;grid-column:auto}
+#mine .overview-metrics div+div{border-left:1px solid var(--edge)}
+#mine .overview-metrics div:first-child{padding-left:0}
+#mine .overview-metrics div:last-child{padding-right:0}
+#mine .overview-metrics dd{font-size:clamp(1.2rem,2vw,1.6rem);color:var(--text);line-height:1.3;margin-top:5px;letter-spacing:-.025em}
+#mine #my-balance a{color:var(--accent);text-decoration:none}
+#accountInfo{scroll-margin:80px}
+#accountInfo:target{outline:1px solid var(--accent);outline-offset:6px;border-radius:6px}
+#my-list{gap:18px;margin-top:24px}
+#my-list a{display:inline-flex;align-items:center;gap:6px}
+#mine .catalog-list{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+#my-list .catalog-card{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:14px}
+@media(min-width:761px){
+  #my-list .catalog-card:only-child{grid-template-columns:minmax(0,1fr) minmax(320px,.8fr);gap:clamp(24px,5vw,64px)}
+  .personal #my-list li:only-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .personal #my-list li:only-child .domain-body{padding-block:22px 14px}
+}
+#my-list .catalog-title{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#my-list .catalog-title a{flex:none}
+#my-list .z-shortcuts{display:flex;gap:8px}
+#my-list .z-shortcuts button{flex:1 1 0;min-width:0;min-height:42px;padding:6px 4px;font-size:.86rem;gap:6px}
+#my-list .z-shortcuts .secondary{flex:0 0 42px;background:#1a2a33;color:var(--muted)}
+#mine .catalog-more{padding:0 4px;margin-top:6px;min-height:42px;background:none;border:none;font-size:.86rem;font-weight:500;color:var(--accent)}
+.catalog-more[aria-expanded=true] svg{transform:rotate(180deg)}
+#mine .mine-head .catalog-only{background:transparent;padding:0 6px;border:none;color:var(--accent)}
+#my-list li{background:var(--panel);border-color:var(--edge)}
+#my-list li::before{display:none}
+.personal #my-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(16px,2vw,24px)}
+.personal #my-list li{background:#101c23;border-radius:20px;box-shadow:0 12px 26px #0002;border-color:#284048}
+.personal #my-list .cover{padding:clamp(18px,2vw,24px);min-height:158px;isolation:isolate;
+  color:hsl(var(--tone) 95% 83%);background:radial-gradient(ellipse 65% 125% at 84% 48%,hsl(var(--tone) 65% 37% / .66),transparent 90%),linear-gradient(110deg,#0b1622,hsl(var(--tone) 64% 14%))}
+.personal #my-list .cover::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(0deg,#06111cc9,transparent 55%),linear-gradient(90deg,#0b162288,transparent 70%);z-index:-1}
+.cover svg.sky{z-index:-2;inset:0 0 auto auto;width:auto;max-width:none;height:175px;overflow:visible}
+.cover .edition{font:500 .71rem/1.35 var(--code);color:inherit;letter-spacing:.09em}
+.personal #my-list .cover strong{color:white;font:700 clamp(1.55rem,2.4vw,2.05rem)/1.16 var(--font);
+  letter-spacing:-.035em;margin-top:42px;text-shadow:0 2px 12px #04111d}
+.personal #my-list .cover .long-name{font-size:clamp(1.1rem,1.5vw,1.35rem);max-width:88%;line-height:1.25;text-wrap:balance}
+.cover .long-name span{white-space:nowrap}
+.personal #my-list .domain-body{gap:14px;padding:17px clamp(16px,2vw,22px) 12px}
+.domain-meta{font-size:.84rem}
+.domain-meta span:last-child{color:#b6ccc9}
+.personal #my-list .domain-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.1rem),1fr));gap:10px}
+.personal #my-list .domain-actions button{min-height:44px;padding:.6rem .3rem;margin:0;
+  border-color:transparent;border-radius:11px;font-size:.88rem;font-weight:650;background:var(--accent);color:#082921;gap:6px}
+.personal #my-list .domain-actions button.zone-link{background:#192b32;border-color:#31444c;color:#e5f3f2}
+.personal #my-list .domain-actions button.resume{background:var(--amber)}
+.domain-extra{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-top:1px solid var(--edge);padding-top:6px}
+#my-list .domain-extra :is(a,button){padding:0 2px;min-height:38px;margin:0;color:var(--muted);border:0;background:none;font:500 .84rem/1.4 var(--font)}
+#my-list .domain-extra .domain-icon{width:16px;height:16px}
+#mine #my-subtitle{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:16px}
+#my-subtitle a{display:inline-flex;align-items:center;gap:5px;text-decoration:none;min-height:38px;margin:0}
+.tool-grid,.column{gap:22px}
+.card{padding:clamp(18px,2.5vw,30px);border-radius:18px;background:linear-gradient(135deg,#122029,#101a22);border-color:var(--edge)}
+.card-label{margin-bottom:12px}
+.card>h2+p{margin-top:10px}
+.search-label{margin-top:20px}
+#search-help{font-size:.8rem}
+#accountInfo{line-height:1.9}
+.row{gap:10px}
+input,textarea,select{border-color:#344b54;border-radius:10px}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #67dabb1a;outline:none}
+.result-card{padding:20px;margin-top:22px;border-radius:15px;scroll-margin-block:24px}
+.result-card.managed{border-color:#304b50;background:#0c171e}
+.managed .status{font-size:.84rem;line-height:1.85;color:#aec2c6}
+.record-tools{padding:15px 0 18px;margin-top:16px}
+.result-card .record-tools .zone-link{justify-content:flex-start;gap:7px;min-height:45px;font-size:.9rem;padding-inline:12px;margin-top:14px}
+.record-tools .zone-link span{color:#99b7b5;font-size:.72rem;font-weight:450}
+.record-tools .zone-link svg:last-child{margin-left:auto}
+.edit-label{margin-top:22px}
+.edit-actions{margin-top:14px}
+.manage-more summary,.z-guide summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--muted);font-size:.87rem;list-style:none;min-height:44px}
+.manage-more summary::-webkit-details-marker,.z-guide summary::-webkit-details-marker{display:none}
+.manage-more[open] summary,.z-guide[open] summary{color:var(--text)}
+details[open] summary .domain-icon{transform:rotate(180deg)}
+.manage-more{margin-bottom:-10px}
+.manage-controls{padding-bottom:10px}
+.manage-controls .row{margin-top:15px}
+.manage-controls #renewBtn{background:#1b3337;color:var(--accent);border-color:#345354}
+.send-actions{flex-wrap:wrap;margin-top:18px}
+.send-actions button{flex:1 1 auto}
+#toast:not(:empty){border-color:#3f5c5e;border-radius:16px;background:#102127fa;box-shadow:0 10px 42px #0008}
+#toast .dismiss{background:transparent;color:#c4d6d6;border:0}
+#toast .tx-link{text-decoration:none;color:var(--accent);line-height:1.6}
+.tx-content{display:block;overflow-wrap:anywhere}
+.tx-content .domain-icon{margin-right:6px;vertical-align:-.22em;stroke-width:2.4}
+#move-note .tx-link,.z-footer .tx-link{margin-left:5px}
+@media(max-width:760px){
+  .shell{width:calc(100% - 32px)}
+  #mine{margin-bottom:22px}
+  .tool-grid{gap:16px}
+  #mine .overview-metrics dt{font-size:.73rem}
+  .personal #mine .overview-metrics{margin-top:20px;grid-template-columns:.8fr 1fr 1.4fr}
+  #mine .overview-metrics div{padding-inline:10px}
+  #mine #my-balance{font-size:1rem;line-height:1.5}
+  #my-list{margin-top:20px}
+  .personal #my-list .cover{min-height:142px}
+  .cover svg.sky{height:150px;right:-8px}
+}
+@media(max-width:530px){
+  .main{padding-block:28px 44px}
+  .nav{justify-content:space-between;width:calc(100% + 12px);column-gap:2px;row-gap:5px}
+  .nav a{font-size:.8rem}
+  .mine-head>div:last-child{gap:6px}
+  #mine .mine-head{gap:12px}
+  #my-refresh,.mine-head a.btn,#my-connect{font-size:.84rem;padding-inline:10px}
+  .card{padding:16px}
+  .domain-search .result-card{margin:20px -8px 0;padding:14px}
+  #labelInput{min-width:min(100%,9rem);flex:4 1 auto;width:0}
+  .domain-search form.row{flex-wrap:wrap}
+  #queryBtn{flex:1 0 7rem}
+  .result-card .row input{flex-basis:145px}
+  .record-tools .zone-link span{font-size:.7rem}
+}
+@media(max-width:380px){
+  .shell{width:calc(100% - 26px)}
+  .personal #mine .overview-metrics{grid-template-columns:.8fr 1fr 1.34fr}
+  #mine .overview-metrics div{padding-inline:7px}
+  #mine .overview-metrics dt{font-size:.7rem}
+  #mine #my-balance{font-size:.92rem}
+  .personal #my-list .domain-actions button{font-size:.84rem}
+  .cover svg.sky{height:137px}
+  #my-list .z-shortcuts button:not(.secondary) svg{display:none}
+  #my-list .catalog-title strong{font-size:1rem}
+  .record-tools .zone-link span{display:none}
+}
+
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  @keyframes domain-rise{from{opacity:0;transform:translateY(12px)}}
+  @keyframes settle{from{opacity:0;transform:translateY(6px)}}
+  @keyframes arrive{from{transform:translate(-50%,14px) scale(.98);opacity:0}}
+  @keyframes draw-check{from{stroke-dashoffset:28}to{stroke-dashoffset:0}}
+  @keyframes orbit-in{from{opacity:.4;transform:translate(16px,-10px) rotate(-18deg) scale(.86)}}
+  @keyframes rotate-icon{to{transform:rotate(1turn)}}
+  #mine,.tool-grid,.result-card{animation:domain-rise .44s var(--ease-out) backwards}
+  #mine #my-list li{animation:domain-rise .46s var(--ease-out) var(--delay,0s) backwards;
+    transition:transform .32s var(--ease-out),border-color .25s,box-shadow .3s}
+  .cover .planet{animation:orbit-in .95s var(--ease-out) var(--delay,0s) backwards}
+  .cover svg.sky{transform-origin:76% 45%;transition:transform .7s var(--ease-out)}
+  #my-refresh:disabled svg{animation:rotate-icon 1s linear infinite}
+  .domain-icon,input,textarea{transition:transform .25s var(--ease-out),box-shadow .25s,border-color .25s}
+  #toast:not(:empty){animation:arrive .32s var(--ease-out)}
+  .tx-content,.manage-more[open] .manage-controls,.z-guide[open] p{animation:settle .25s var(--ease-out)}
+  .tx-content .domain-icon path{stroke-dasharray:28;animation:draw-check .38s ease-out both}
+  #toast.ok:not(:empty){border-color:#4aa690}
+  button:enabled:active,a.btn:active{transform:scale(.97);transition-duration:.09s}
+  @supports (interpolate-size:allow-keywords){
+    :is(.manage-more,.z-guide)::details-content{interpolate-size:allow-keywords;height:0;overflow:clip;transition:height .28s var(--ease-out),content-visibility .28s allow-discrete}
+    :is(.manage-more,.z-guide)[open]::details-content{height:auto}
+  }
+}
+@media (hover:hover){
+  #my-list .domain-extra :is(a,button):hover,.manage-more summary:hover,.z-guide summary:hover{color:var(--accent)}
+  .personal #my-list .domain-actions button:hover{background:var(--accent-hover)}
+  .personal #my-list .domain-actions button.zone-link:hover{background:#20403f}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .personal #mine #my-list li:hover{transform:translateY(-3px);border-color:#487574;box-shadow:0 18px 36px #0004}
+  .personal #my-list li:hover .cover svg.sky{transform:scale(1.06) rotate(-5deg)}
+  .zone-link:hover svg:last-child,#my-subtitle a:hover svg{transform:translateX(3px)}
+  #my-refresh:enabled:hover svg{transform:rotate(40deg)}
+}

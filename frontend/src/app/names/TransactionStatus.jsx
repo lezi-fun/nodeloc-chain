@@ -1,8 +1,10 @@
+import Icon from './Icon';
 import { brief, EXPLORER } from '../../lib/network';
 
 export default function TransactionStatus({ kind, hash, children, showHash = false }) {
   return (
-    <>
+    <span key={kind} className="tx-content">
+      {kind === 'ok' && <Icon name="check" />}
       {kind === 'pending' && <span className="tx-spinner" aria-hidden="true" />}
       {children}
       {hash && (
@@ -16,6 +18,6 @@ export default function TransactionStatus({ kind, hash, children, showHash = fal
           查看交易{showHash && <span className="mono"> {brief(hash)}</span>} ↗
         </a>
       )}
-    </>
+    </span>
   );
 }

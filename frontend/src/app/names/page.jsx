@@ -13,6 +13,7 @@ export default async function Names({ searchParams }) {
   return (
     <Site section="names" personal={personal(q)}>
       <link rel="stylesheet" href="/styles/zone.css" precedence="zone" />
+      <link rel="stylesheet" href="/styles/domains.css" precedence="domains" />
       <Domains personal={personal(q)} preset={typeof q.name === 'string' ? q.name : ''} />
     </Site>
   );
