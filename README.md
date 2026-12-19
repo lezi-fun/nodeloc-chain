@@ -37,8 +37,8 @@ NodeLoc 论坛社区的实验链：Ethash PoW 挖矿 + EVM，链上有 Web3 域�
 
 任何人都可以跑节点挖矿，奖励 0.1 NLOC/块直接进你的钱包（高度 28000 起）。
 
-**Windows 用户**：下载 GitHub Release v0.2.1 的
-`NodeLoc-Miner-Windows-v0.2.1.zip`，解压后双击 `start-mining.bat`，
+**Windows 用户**：下载 GitHub Release v0.3.0 的
+`NodeLoc-Miner-Windows-v0.3.0.zip`，解压后双击 `start-mining.bat`，
 填钱包地址即可挖矿（自动初始化、连双节点、显示算力/高度/余额）。
 exe 未做代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」，
 杀毒误报请把文件夹加白名单，细节见包内 README.txt。
@@ -47,7 +47,7 @@ exe 未做代码签名，SmartScreen 拦截时点「更多信息 → 仍要运�
 
 > **奖励规则**：区块奖励高度 6500 前 2 NLOC/块，6500 起 0.02 NLOC/块，
 > **高度 28000 起涨到 0.1 NLOC/块**。挖矿**必须使用本仓库发布的 fork 版 geth**
-> （release/，v0.2.1 起含 28000 涨幅规则）；旧版 fork geth 和官方 core-geth
+> （release/，v0.3.0 含 LWMA 难度算法，高度 55000 激活；28000 起奖励 0.1）；旧版 fork geth 和官方 core-geth
 > 在高度 28000 后挖出的块会被网络拒绝/分叉，矿工请提前升级。
 
 1. 下载本仓库发布的 fork 版 geth（release/，基于 core-geth 1.12.24-unstable

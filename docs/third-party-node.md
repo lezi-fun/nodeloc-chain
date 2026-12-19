@@ -24,7 +24,7 @@ enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f0
 StaticNodes = ["enode://71379df3f6b8a89f47f7d2f0c232dabaa3e194623e1d0f6c1dc640362a3281bf060ca2f08f8d4623f59fcf0656dd73b2e8e14e6586e3c00b83ea7f0061d311d9@185.116.88.40:30303"]
 ```
 
-不要用 `static-nodes.json`：v0.2.1 所用 Core-Geth 已废弃该文件，
+不要用 `static-nodes.json`：v0.3.0 所用 Core-Geth 已废弃该文件，
 启动时只报 `The static-nodes.json file is deprecated and ignored` 并忽略其内容，
 照旧教程放这个文件不会直连任何节点。
 

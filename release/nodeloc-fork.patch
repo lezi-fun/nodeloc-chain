@@ -1,0 +1,328 @@
+diff --git a/consensus/ethash/consensus.go b/consensus/ethash/consensus.go
+index 2802b61..8d4d24f 100644
+--- a/consensus/ethash/consensus.go
++++ b/consensus/ethash/consensus.go
+@@ -345,7 +345,96 @@ func (ethash *Ethash) verifyHeader(chain consensus.ChainHeaderReader, header, pa
+ // the difficulty that a new block should have when created at time
+ // given the parent block's time and difficulty.
+ func (ethash *Ethash) CalcDifficulty(chain consensus.ChainHeaderReader, time uint64, parent *types.Header) *big.Int {
+-	return CalcDifficulty(chain.Config(), time, parent)
++	config := chain.Config()
++	next := new(big.Int).Add(parent.Number, big1)
++	if config.GetChainID() != nil && config.GetChainID().Cmp(ctypes.NodeLocChainID) == 0 &&
++		next.IsUint64() && next.Uint64() >= ctypes.NodeLocLWMAActivationBlock {
++		if d := calcDifficultyLWMA(chain, time, parent); d != nil {
++			return d
++		}
++	}
++	return CalcDifficulty(config, time, parent)
++}
++
++// calcDifficultyLWMA implements LWMA-30 for the NodeLoc chain:
++// window 30 blocks, target 12s, solvetime clamped to [1,120]s,
++// per-block change clamped to +10%/-10% normally, with an emergency
++// drop to as low as -90% when the block gap exceeds 120s (see below).
++// Minimum difficulty 131072.
++// D_next = (sumD / N * T * k) / sum(i * solvetime_i), k = N(N+1)/2 = 465,
++// i=1..30 oldest to newest. Ancestors are walked by parent hash so
++// side-chain headers use their own ancestry. Returns nil if the
++// ancestry is unavailable (caller falls back to the legacy algorithm).
++func calcDifficultyLWMA(chain consensus.ChainHeaderReader, time uint64, parent *types.Header) *big.Int {
++	const n = 30
++	// Collect n window headers (parent last) plus one preceding header
++	// for the oldest solvetime.
++	headers := make([]*types.Header, 0, n+1)
++	cur := parent
++	for len(headers) < n+1 {
++		if cur == nil || cur.Difficulty == nil {
++			return nil
++		}
++		headers = append(headers, cur)
++		if len(headers) == n+1 {
++			break
++		}
++		if cur.Number.Sign() == 0 {
++			return nil
++		}
++		cur = chain.GetHeader(cur.ParentHash, cur.Number.Uint64()-1)
++	}
++	// headers[0]=parent (newest), headers[n]=oldest-1.
++	sumD := new(big.Int)
++	weighted := new(big.Int)
++	for i := 1; i <= n; i++ {
++		// i=1 oldest window block, i=n parent.
++		h := headers[n-i]
++		prev := headers[n-i+1]
++		sumD.Add(sumD, h.Difficulty)
++		var st int64
++		if h.Time > prev.Time {
++			st = int64(h.Time - prev.Time)
++		}
++		if st < 1 {
++			st = 1
++		}
++		if st > 120 {
++			st = 120
++		}
++		weighted.Add(weighted, big.NewInt(int64(i)*st))
++	}
++	// D = sumD / 30 * 12 * 465 / weighted = sumD * 186 / weighted
++	d := new(big.Int).Mul(sumD, big.NewInt(186))
++	d.Div(d, weighted)
++	// Clamp to [0.9, 1.1] * parent difficulty.
++	lo := new(big.Int).Div(new(big.Int).Mul(parent.Difficulty, big.NewInt(9)), big.NewInt(10))
++	hi := new(big.Int).Div(new(big.Int).Mul(parent.Difficulty, big.NewInt(11)), big.NewInt(10))
++	if d.Cmp(lo) < 0 {
++		d.Set(lo)
++	}
++	if d.Cmp(hi) > 0 {
++		d.Set(hi)
++	}
++	// Emergency drop: if the gap since the parent exceeds 120s, scale
++	// difficulty by 120/gap, floored at 10% of parent difficulty
++	// (single-block -90% max). This prevents a large miner's exit from
++	// stalling the chain for hours at surge difficulty. Faking a large
++	// gap requires a future timestamp, rejected by peers (>15s), and
++	// actually waiting is never profitable versus mining normally.
++	if time > parent.Time && time-parent.Time > 120 {
++		gap := time - parent.Time
++		scaled := new(big.Int).Div(new(big.Int).Mul(d, big.NewInt(120)), new(big.Int).SetUint64(gap))
++		floor := new(big.Int).Div(parent.Difficulty, big.NewInt(10))
++		if scaled.Cmp(floor) < 0 {
++			scaled.Set(floor)
++		}
++		d = scaled
++	}
++	if d.Cmp(vars.MinimumDifficulty) < 0 {
++		d.Set(vars.MinimumDifficulty)
++	}
++	return d
+ }
+ 
+ // parent_time_delta is a convenience fn for CalcDifficulty
+diff --git a/consensus/ethash/lwma_nodeloc_test.go b/consensus/ethash/lwma_nodeloc_test.go
+new file mode 100644
+index 0000000..f43d5fe
+--- /dev/null
++++ b/consensus/ethash/lwma_nodeloc_test.go
+@@ -0,0 +1,91 @@
++package ethash
++
++import (
++	"math/big"
++	"testing"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/core/types"
++	"github.com/ethereum/go-ethereum/params/types/ctypes"
++)
++
++type lwmaMockChain struct {
++	headers map[common.Hash]*types.Header
++}
++
++func (m *lwmaMockChain) Config() ctypes.ChainConfigurator { return nil }
++func (m *lwmaMockChain) CurrentHeader() *types.Header     { return nil }
++func (m *lwmaMockChain) GetHeader(hash common.Hash, number uint64) *types.Header {
++	return m.headers[hash]
++}
++func (m *lwmaMockChain) GetHeaderByNumber(number uint64) *types.Header { return nil }
++func (m *lwmaMockChain) GetHeaderByHash(hash common.Hash) *types.Header {
++	return m.headers[hash]
++}
++func (m *lwmaMockChain) GetTd(hash common.Hash, number uint64) *big.Int { return nil }
++
++func buildChain(n int, interval uint64, diff int64) (*lwmaMockChain, *types.Header) {
++	m := &lwmaMockChain{headers: map[common.Hash]*types.Header{}}
++	var parent *types.Header
++	for i := 0; i < n; i++ {
++		h := &types.Header{
++			Number:     big.NewInt(int64(55000 - n + i)),
++			Time:       uint64(i) * interval,
++			Difficulty: big.NewInt(diff),
++		}
++		if parent != nil {
++			h.ParentHash = parent.Hash()
++		}
++		m.headers[h.Hash()] = h
++		parent = h
++	}
++	return m, parent
++}
++
++func TestLWMAStableInterval(t *testing.T) {
++	// 12s interval, constant difficulty: next difficulty unchanged.
++	m, parent := buildChain(31, 12, 3000000)
++	d := calcDifficultyLWMA(m, parent.Time+12, parent)
++	if d == nil || d.Cmp(big.NewInt(3000000)) != 0 {
++		t.Fatalf("stable: got %v want 3000000", d)
++	}
++}
++
++func TestLWMAFastBlocksClampedUp(t *testing.T) {
++	// 1s interval: raw LWMA wants 12x, clamped to +10%.
++	m, parent := buildChain(31, 1, 3000000)
++	d := calcDifficultyLWMA(m, parent.Time+12, parent)
++	if d == nil || d.Cmp(big.NewInt(3300000)) != 0 {
++		t.Fatalf("fast: got %v want 3300000", d)
++	}
++}
++
++func TestLWMASlowBlocksClampedDown(t *testing.T) {
++	// 120s interval: raw wants /10, clamped to -10%.
++	m, parent := buildChain(31, 120, 3000000)
++	d := calcDifficultyLWMA(m, parent.Time+12, parent)
++	if d == nil || d.Cmp(big.NewInt(2700000)) != 0 {
++		t.Fatalf("slow: got %v want 2700000", d)
++	}
++}
++
++func TestLWMAMissingAncestry(t *testing.T) {
++	m, parent := buildChain(5, 12, 3000000)
++	if d := calcDifficultyLWMA(m, parent.Time+12, parent); d != nil {
++		t.Fatalf("missing ancestry: got %v want nil", d)
++	}
++}
++
++func TestLWMAEmergencyDrop(t *testing.T) {
++	m, parent := buildChain(31, 12, 3000000)
++	// gap 240s: scale 120/240 = 0.5 -> 1500000
++	d := calcDifficultyLWMA(m, parent.Time+240, parent)
++	if d == nil || d.Cmp(big.NewInt(1500000)) != 0 {
++		t.Fatalf("emergency 240: got %v want 1500000", d)
++	}
++	// gap 100000s: floored at 10% of parent -> 300000
++	d = calcDifficultyLWMA(m, parent.Time+100000, parent)
++	if d == nil || d.Cmp(big.NewInt(300000)) != 0 {
++		t.Fatalf("emergency floor: got %v want 300000", d)
++	}
++}
+diff --git a/params/mutations/rewards_nodeloc_test.go b/params/mutations/rewards_nodeloc_test.go
+new file mode 100644
+index 0000000..9d65a02
+--- /dev/null
++++ b/params/mutations/rewards_nodeloc_test.go
+@@ -0,0 +1,74 @@
++package mutations
++
++import (
++	"math/big"
++	"testing"
++
++	"github.com/ethereum/go-ethereum/core/types"
++	"github.com/ethereum/go-ethereum/params/types/coregeth"
++	"github.com/ethereum/go-ethereum/params/types/ctypes"
++	"github.com/holiman/uint256"
++)
++
++// NodeLoc chain: reward drops from 2 NLOC to 0.02 NLOC at activation block,
++// then rises to 0.1 NLOC at the increase block.
++func TestNodeLocRewardReduction(t *testing.T) {
++	config := &coregeth.CoreGethChainConfig{
++		ChainID: big.NewInt(20261212),
++		Ethash:  &ctypes.EthashConfig{},
++		BlockRewardSchedule: ctypes.Uint64Uint256MapEncodesHex{
++			0: uint256.NewInt(2e18),
++		},
++	}
++	activation := ctypes.NodeLocRewardActivationBlock
++	increase := ctypes.NodeLocRewardIncreaseBlock
++
++	cases := []struct {
++		height uint64
++		want   *uint256.Int
++	}{
++		{activation - 1, uint256.NewInt(2e18)}, // before: 2 NLOC
++		{activation, uint256.NewInt(2e16)},     // at activation: 0.02 NLOC
++		{activation + 1000, uint256.NewInt(2e16)},
++		{increase - 1, uint256.NewInt(2e16)}, // just before increase: 0.02 NLOC
++		{increase, uint256.NewInt(1e17)},     // at increase: 0.1 NLOC
++		{increase + 1000, uint256.NewInt(1e17)},
++	}
++	for _, tc := range cases {
++		header := &types.Header{Number: new(big.Int).SetUint64(tc.height)}
++		reward, uncleRewards := GetRewards(config, header, nil)
++		if reward.Cmp(tc.want) != 0 {
++			t.Errorf("height %d: reward = %s, want %s", tc.height, reward, tc.want)
++		}
++		if len(uncleRewards) != 0 {
++			t.Errorf("height %d: unexpected uncle rewards", tc.height)
++		}
++	}
++
++	// Uncle reward scales proportionally after activation:
++	// uncle at height-1 earns (8-1)/8 of the static reward.
++	header := &types.Header{Number: new(big.Int).SetUint64(activation + 10)}
++	uncle := &types.Header{Number: new(big.Int).SetUint64(activation + 9)}
++	_, uncleRewards := GetRewards(config, header, []*types.Header{uncle})
++	wantUncle := new(uint256.Int).Div(
++		new(uint256.Int).Mul(uint256.NewInt(2e16), uint256.NewInt(7)),
++		uint256.NewInt(8),
++	)
++	if uncleRewards[0].Cmp(wantUncle) != 0 {
++		t.Errorf("uncle reward = %s, want %s", uncleRewards[0], wantUncle)
++	}
++
++	// Other chains are unaffected.
++	other := &coregeth.CoreGethChainConfig{
++		ChainID: big.NewInt(61),
++		Ethash:  &ctypes.EthashConfig{},
++		BlockRewardSchedule: ctypes.Uint64Uint256MapEncodesHex{
++			0: uint256.NewInt(2e18),
++		},
++	}
++	header = &types.Header{Number: new(big.Int).SetUint64(activation + 10)}
++	reward, _ := GetRewards(other, header, nil)
++	if reward.Cmp(uint256.NewInt(2e18)) != 0 {
++		t.Errorf("other chain reward = %s, want 2e18", reward)
++	}
++}
+diff --git a/params/types/ctypes/ethash_reward.go b/params/types/ctypes/ethash_reward.go
+index 9fa182e..bfa0527 100644
+--- a/params/types/ctypes/ethash_reward.go
++++ b/params/types/ctypes/ethash_reward.go
+@@ -23,6 +23,28 @@ import (
+ 	"github.com/holiman/uint256"
+ )
+ 
++// NodeLoc chain (chainId 20261212) reward schedule:
++//   - before 6500: 2 NLOC (genesis schedule)
++//   - 6500..27999: 0.02 NLOC (reduction decided 2026-12-13)
++//   - from 28000: 0.1 NLOC (increase decided 2026-12-15, activation
++//     brought forward from 33000 on 2026-12-16)
++//
++// Uncle rewards are fractions of the static reward, so they scale
++// proportionally. Blocks before each activation keep their original
++// reward, so existing history stays valid.
++var (
++	NodeLocChainID               = big.NewInt(20261212)
++	NodeLocRewardActivationBlock = uint64(6500)
++	// 0.02 NLOC in wei.
++	NodeLocBlockRewardAfterActivation = uint256.NewInt(2e16)
++	// Height at which the reward rises to 0.1 NLOC.
++	NodeLocRewardIncreaseBlock = uint64(28000)
++	// 0.1 NLOC in wei.
++	NodeLocBlockRewardAfterIncrease = uint256.NewInt(1e17)
++	// Height at which LWMA difficulty adjustment activates (v0.3.0).
++	NodeLocLWMAActivationBlock = uint64(55000)
++)
++
+ func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
+ 	// Select the correct block reward based on chain progression
+ 	blockReward := vars.FrontierBlockReward
+@@ -30,6 +52,15 @@ func EthashBlockReward(c ChainConfigurator, n *big.Int) *uint256.Int {
+ 		return blockReward
+ 	}
+ 
++	if c.GetChainID() != nil && c.GetChainID().Cmp(NodeLocChainID) == 0 && n.IsUint64() {
++		if n.Uint64() >= NodeLocRewardIncreaseBlock {
++			return new(uint256.Int).Set(NodeLocBlockRewardAfterIncrease)
++		}
++		if n.Uint64() >= NodeLocRewardActivationBlock {
++			return new(uint256.Int).Set(NodeLocBlockRewardAfterActivation)
++		}
++	}
++
+ 	if c.IsEnabled(c.GetEthashEIP1234Transition, n) {
+ 		return vars.EIP1234FBlockReward
+ 	} else if c.IsEnabled(c.GetEthashEIP649Transition, n) {
