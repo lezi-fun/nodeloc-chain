@@ -48,11 +48,11 @@ sha256（解压后 geth-nodeloc）：
 - Windows 一键包 `NodeLoc-Miner-Windows-v0.3.0.zip` sha256：
   `2b98f3083bcc6c11079c8e49c9a8ba97e677fbb5d9bded3ee85169e5dd926deb`
 
-## LWMA 批量验头修复（源码，尚未发布）
+## v0.3.1 LWMA 批量验头修复
 
 v0.3.0 的批量验头可能查不到同一批次中尚未写入数据库的祖先，导致从第三个头开始错误回退到 EIP-100。当前源码会按哈希和高度查找同批次更早的祖先，再查本地链。chainId 20261212 从候选高度 55000 起使用 LWMA，窗口需要父块在内的 31 个头。
 
-若仍然缺少祖先，Ethash 引擎的 `CalcDifficulty` 返回 `nil`，`Prepare` 和验头路径返回 `consensus.ErrUnknownAncestor`。应补齐历史后重试。激活高度、难度公式和奖励不变。上方 v0.3.0 发布包未包含本次修复。
+若仍然缺少祖先，Ethash 引擎的 `CalcDifficulty` 返回 `nil`，`Prepare` 和验头路径返回 `consensus.ErrUnknownAncestor`。应补齐历史后重试。激活高度、难度公式和奖励不变。v0.3.1 发布包包含本次修复，矿工与节点请升级；激活高度、难度公式和奖励不变。
 
 ### 构建与回归测试
 
@@ -72,3 +72,8 @@ go build -o ./build/bin/geth ./cmd/geth
 ```
 
 离线回归测试使用 54966 至 55001 的真实出块间隔和难度，其他头字段由测试构造。分别以 1、2、3 个头为一批，检查 54999、55000、55001 既接受正确难度，也拒绝另一算法的值。该测试跳过 PoW 封印校验。
+
+- sha256（解压后 geth-nodeloc，v0.3.1，Linux amd64，GLIBC ≥ 2.34）：
+  `83e7a1b3607d7fb15734136ccc950026aa14f702dc389298e15302a233c41b54`
+- Windows 一键包 `NodeLoc-Miner-Windows-v0.3.1.zip` sha256：
+  `3bd8030dbb2a12e95ba873a53c4135c5f7a7ef809ad275d1c8c3986f4ec3c24f`
