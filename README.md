@@ -51,7 +51,7 @@ exe 未做代码签名，SmartScreen 拦截时点「更多信息 → 仍要运�
 > 在高度 28000 后挖出的块会被网络拒绝/分叉，矿工请提前升级。
 
 1. 下载本仓库发布的 fork 版 geth（release/，基于 core-geth 1.12.24-unstable
-   commit 4720ac3，仅改奖励规则，补丁见 release/nodeloc-reward.patch）
+   commit 4720ac3，奖励和 LWMA 的完整源码补丁见 [release/](release/README.md)）
    （选对应平台的 release 包，解压得到 `geth` 二进制）。
 2. 硬件要求：首次挖矿要生成约 1GB 的 Ethash DAG（需几分钟），
    建议至少 2GB 内存、几 GB 磁盘。公网节点请放行 30303 tcp+udp。

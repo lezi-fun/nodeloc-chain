@@ -1,21 +1,92 @@
 diff --git a/consensus/ethash/consensus.go b/consensus/ethash/consensus.go
-index 2802b61..8d4d24f 100644
+index 2802b61..b9413a3 100644
 --- a/consensus/ethash/consensus.go
 +++ b/consensus/ethash/consensus.go
-@@ -345,7 +345,96 @@ func (ethash *Ethash) verifyHeader(chain consensus.ChainHeaderReader, header, pa
+@@ -89,6 +89,24 @@ func (ethash *Ethash) VerifyHeader(chain consensus.ChainHeaderReader, header *ty
+ 	return ethash.verifyHeader(chain, header, parent, false, seal, time.Now().Unix())
+ }
+ 
++// lwmaBatchReader exposes only earlier headers from this batch. They may
++// not be in the database yet. Workers share an immutable hash index.
++type lwmaBatchReader struct {
++	consensus.ChainHeaderReader
++	prefix []*types.Header
++	byHash map[common.Hash]int
++}
++
++func (r *lwmaBatchReader) GetHeader(hash common.Hash, number uint64) *types.Header {
++	if i, ok := r.byHash[hash]; ok && i < len(r.prefix) {
++		h := r.prefix[i]
++		if h.Number.IsUint64() && h.Number.Uint64() == number {
++			return h
++		}
++	}
++	return r.ChainHeaderReader.GetHeader(hash, number)
++}
++
+ // VerifyHeaders is similar to VerifyHeader, but verifies a batch of headers
+ // concurrently. The method returns a quit channel to abort the operations and
+ // a results channel to retrieve the async verifications.
+@@ -102,6 +120,16 @@ func (ethash *Ethash) VerifyHeaders(chain consensus.ChainHeaderReader, headers [
+ 		return abort, results
+ 	}
+ 
++	// The immediate parent is already passed to verifyHeader. The third
++	// header is the first that can need an uncommitted grandparent.
++	var byHash map[common.Hash]int
++	if len(headers) >= 3 && isNodeLocLWMA(chain.Config(), headers[len(headers)-1].Number) {
++		byHash = make(map[common.Hash]int, len(headers)-2)
++		for i, h := range headers[:len(headers)-2] {
++			byHash[h.Hash()] = i
++		}
++	}
++
+ 	// Spawn as many workers as allowed threads
+ 	workers := runtime.GOMAXPROCS(0)
+ 	if len(headers) < workers {
+@@ -119,7 +147,11 @@ func (ethash *Ethash) VerifyHeaders(chain consensus.ChainHeaderReader, headers [
+ 	for i := 0; i < workers; i++ {
+ 		go func() {
+ 			for index := range inputs {
+-				errors[index] = ethash.verifyHeaderWorker(chain, headers, seals, index, unixNow)
++				reader := chain
++				if byHash != nil && index >= 2 {
++					reader = &lwmaBatchReader{chain, headers[:index-1], byHash}
++				}
++				errors[index] = ethash.verifyHeaderWorker(reader, headers, seals, index, unixNow)
+ 				done <- index
+ 			}
+ 		}()
+@@ -251,6 +283,9 @@ func (ethash *Ethash) verifyHeader(chain consensus.ChainHeaderReader, header, pa
+ 	}
+ 	// Verify the block's difficulty based on its timestamp and parent's difficulty
+ 	expected := ethash.CalcDifficulty(chain, header.Time, parent)
++	if expected == nil {
++		return consensus.ErrUnknownAncestor
++	}
+ 	if expected.Cmp(header.Difficulty) != 0 {
+ 		return fmt.Errorf("invalid difficulty: have %v, want %v", header.Difficulty, expected)
+ 	}
+@@ -344,8 +379,102 @@ func (ethash *Ethash) verifyHeader(chain consensus.ChainHeaderReader, header, pa
+ // CalcDifficulty is the difficulty adjustment algorithm. It returns
  // the difficulty that a new block should have when created at time
  // given the parent block's time and difficulty.
++// It returns nil if the active NodeLoc rule lacks required history.
++// Never substitute another difficulty rule based on local data availability.
  func (ethash *Ethash) CalcDifficulty(chain consensus.ChainHeaderReader, time uint64, parent *types.Header) *big.Int {
 -	return CalcDifficulty(chain.Config(), time, parent)
 +	config := chain.Config()
 +	next := new(big.Int).Add(parent.Number, big1)
-+	if config.GetChainID() != nil && config.GetChainID().Cmp(ctypes.NodeLocChainID) == 0 &&
-+		next.IsUint64() && next.Uint64() >= ctypes.NodeLocLWMAActivationBlock {
-+		if d := calcDifficultyLWMA(chain, time, parent); d != nil {
-+			return d
-+		}
++	if isNodeLocLWMA(config, next) {
++		return calcDifficultyLWMA(chain, time, parent)
 +	}
 +	return CalcDifficulty(config, time, parent)
++}
++
++func isNodeLocLWMA(config ctypes.ChainConfigurator, next *big.Int) bool {
++	id := config.GetChainID()
++	return id != nil && id.Cmp(ctypes.NodeLocChainID) == 0 &&
++		next.IsUint64() && next.Uint64() >= ctypes.NodeLocLWMAActivationBlock
 +}
 +
 +// calcDifficultyLWMA implements LWMA-30 for the NodeLoc chain:
@@ -26,7 +97,7 @@ index 2802b61..8d4d24f 100644
 +// D_next = (sumD / N * T * k) / sum(i * solvetime_i), k = N(N+1)/2 = 465,
 +// i=1..30 oldest to newest. Ancestors are walked by parent hash so
 +// side-chain headers use their own ancestry. Returns nil if the
-+// ancestry is unavailable (caller falls back to the legacy algorithm).
++// ancestry is unavailable.
 +func calcDifficultyLWMA(chain consensus.ChainHeaderReader, time uint64, parent *types.Header) *big.Int {
 +	const n = 30
 +	// Collect n window headers (parent last) plus one preceding header
@@ -100,6 +171,19 @@ index 2802b61..8d4d24f 100644
  }
  
  // parent_time_delta is a convenience fn for CalcDifficulty
+@@ -612,7 +741,11 @@ func (ethash *Ethash) Prepare(chain consensus.ChainHeaderReader, header *types.H
+ 	if parent == nil {
+ 		return consensus.ErrUnknownAncestor
+ 	}
+-	header.Difficulty = ethash.CalcDifficulty(chain, header.Time, parent)
++	difficulty := ethash.CalcDifficulty(chain, header.Time, parent)
++	if difficulty == nil {
++		return consensus.ErrUnknownAncestor
++	}
++	header.Difficulty = difficulty
+ 	return nil
+ }
+ 
 diff --git a/consensus/ethash/lwma_nodeloc_test.go b/consensus/ethash/lwma_nodeloc_test.go
 new file mode 100644
 index 0000000..f43d5fe
@@ -326,3 +410,296 @@ index 9fa182e..bfa0527 100644
  	if c.IsEnabled(c.GetEthashEIP1234Transition, n) {
  		return vars.EIP1234FBlockReward
  	} else if c.IsEnabled(c.GetEthashEIP649Transition, n) {
+diff --git a/consensus/ethash/lwma_boundary_test.go b/consensus/ethash/lwma_boundary_test.go
+new file mode 100644
+index 0000000..6ec5be4
+--- /dev/null
++++ b/consensus/ethash/lwma_boundary_test.go
+@@ -0,0 +1,187 @@
++package ethash
++
++import (
++	"math/big"
++	"strings"
++	"testing"
++
++	"github.com/ethereum/go-ethereum/common"
++	"github.com/ethereum/go-ethereum/core/types"
++	"github.com/ethereum/go-ethereum/params/types/coregeth"
++	"github.com/ethereum/go-ethereum/params/types/ctypes"
++)
++
++// Keep the release chain ID and candidate heights independent of production
++// constants so a change to either rule breaks the corresponding test.
++type lwmaHistory struct {
++	lwmaMockChain
++	config    *coregeth.CoreGethChainConfig
++	canonical map[uint64]*types.Header
++}
++
++func (m *lwmaHistory) Config() ctypes.ChainConfigurator { return m.config }
++func (m *lwmaHistory) GetHeader(hash common.Hash, number uint64) *types.Header {
++	if h := m.headers[hash]; h != nil && h.Number.Uint64() == number {
++		return h
++	}
++	return nil
++}
++func (m *lwmaHistory) GetHeaderByNumber(number uint64) *types.Header {
++	return m.canonical[number]
++}
++
++func lwmaChild(p *types.Header, gap uint64, diff int64) *types.Header {
++	return &types.Header{
++		Number: new(big.Int).Add(p.Number, big.NewInt(1)), ParentHash: p.Hash(),
++		UncleHash: types.EmptyUncleHash, Time: p.Time + gap, Difficulty: big.NewInt(diff),
++		GasLimit: 30_000_000, GasUsed: 15_000_000, BaseFee: big.NewInt(1_000_000_000),
++	}
++}
++
++// Exactly 31 headers: 30 intervals, ending at candidate-1. Only the
++// difficulty and header fields used by these tests are modelled.
++func lwmaWindow(candidate int64, interval uint64, diff int64) (*lwmaHistory, *types.Header) {
++	m := &lwmaHistory{
++		lwmaMockChain: lwmaMockChain{headers: make(map[common.Hash]*types.Header)},
++		config: &coregeth.CoreGethChainConfig{
++			ChainID: big.NewInt(20261212), Ethash: &ctypes.EthashConfig{},
++			EIP100FBlock: big.NewInt(0), EIP1559FBlock: big.NewInt(0),
++		},
++		canonical: make(map[uint64]*types.Header),
++	}
++	p := &types.Header{Number: big.NewInt(candidate - 32), Difficulty: big.NewInt(diff)}
++	for i := 0; i < 31; i++ {
++		p = lwmaChild(p, interval, diff)
++		m.headers[p.Hash()] = p
++		m.canonical[p.Number.Uint64()] = p
++	}
++	return m, p
++}
++
++func checkLWMADifficulty(t *testing.T, got *big.Int, want int64) {
++	t.Helper()
++	if got == nil || got.Cmp(big.NewInt(want)) != 0 {
++		t.Fatalf("difficulty = %v, want %d", got, want)
++	}
++}
++
++func TestLWMAActivationAndChainID(t *testing.T) {
++	engine := NewFaker()
++	// EIP-100 with no uncles and a 12s candidate gap gives 3M. The
++	// one-second history forces LWMA to its +10% limit (3.3M).
++	for _, tc := range []struct {
++		name   string
++		height int64
++		id     *big.Int
++		want   int64
++	}{
++		{"54999", 54999, big.NewInt(20261212), 3_000_000},
++		{"55000", 55000, big.NewInt(20261212), 3_300_000},
++		{"55001", 55001, big.NewInt(20261212), 3_300_000},
++		{"etc_at_fork", 55000, big.NewInt(61), 3_000_000},
++		{"other_after_fork", 55001, big.NewInt(20261213), 3_000_000},
++		{"nil_id", 55000, nil, 3_000_000},
++		{"zero_id", 55000, big.NewInt(0), 3_000_000},
++		{"matching_low_64_bits", 55001, new(big.Int).SetBit(big.NewInt(20261212), 64, 1), 3_000_000},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			m, p := lwmaWindow(tc.height, 1, 3_000_000)
++			m.config.ChainID = tc.id
++			h := lwmaChild(p, 12, 0)
++			checkLWMADifficulty(t, CalcDifficulty(m.Config(), h.Time, p), 3_000_000)
++			checkLWMADifficulty(t, engine.CalcDifficulty(m, h.Time, p), tc.want)
++			if err := engine.Prepare(m, h); err != nil {
++				t.Fatal(err)
++			}
++			checkLWMADifficulty(t, h.Difficulty, tc.want)
++			if err := engine.VerifyHeader(m, h, false); err != nil {
++				t.Fatalf("correct difficulty rejected: %v", err)
++			}
++			wrong := int64(3_300_000)
++			if tc.want == wrong {
++				wrong = 3_000_000
++			}
++			h.Difficulty = big.NewInt(wrong)
++			if err := engine.VerifyHeader(m, h, false); err == nil || !strings.Contains(err.Error(), "invalid difficulty") {
++				t.Fatalf("wrong algorithm (%d): got %v, want difficulty error", wrong, err)
++			}
++		})
++	}
++}
++
++func TestLWMAForkAncestry(t *testing.T) {
++	engine := NewFaker()
++	m, main := lwmaWindow(55000, 120, 3_000_000)
++	// Two branches share an anchor. Height-only queries always return main.
++	side := m.GetHeaderByNumber(54969)
++	for i := 0; i < 30; i++ {
++		side = lwmaChild(side, 1, 3_000_000)
++		m.headers[side.Hash()] = side
++	}
++	checkLWMADifficulty(t, engine.CalcDifficulty(m, main.Time+12, main), 2_700_000)
++	checkLWMADifficulty(t, engine.CalcDifficulty(m, side.Time+12, side), 3_300_000)
++
++	// Remove only a side ancestor. Never fill a gap with a canonical header.
++	delete(m.headers, side.ParentHash)
++	if d := calcDifficultyLWMA(m, side.Time+12, side); d != nil {
++		t.Fatalf("incomplete side branch: got %v, want nil", d)
++	}
++}
++
++func TestLWMAWindowBoundary(t *testing.T) {
++	m, p := lwmaWindow(55000, 12, 3_000_000)
++	// An extra five seconds on the newest interval adds 30*5 to 5580.
++	last := lwmaChild(m.GetHeaderByNumber(54998), 17, 3_000_000)
++	checkLWMADifficulty(t, calcDifficultyLWMA(m, last.Time+12, last), 2_921_465)
++	// A zero historical interval is clamped to one (defensive helper case).
++	last = lwmaChild(m.GetHeaderByNumber(54998), 0, 3_000_000)
++	checkLWMADifficulty(t, calcDifficultyLWMA(m, last.Time+12, last), 3_188_571)
++	// Candidate timestamps, unlike historical helper inputs, must increase.
++	if err := NewFaker().VerifyHeader(m, lwmaChild(p, 0, 3_000_000), false); err != errOlderBlockTime {
++		t.Fatalf("zero candidate gap: got %v, want timestamp error", err)
++	}
++	// Remove just the anchor: 30 headers are one short of the window.
++	delete(m.headers, m.GetHeaderByNumber(54969).Hash())
++	if d := calcDifficultyLWMA(m, p.Time+12, p); d != nil {
++		t.Fatalf("30 headers: got %v, want nil", d)
++	}
++}
++
++func TestLWMAOldestInterval(t *testing.T) {
++	// The anchor contributes time but not difficulty. A 121s oldest
++	// interval contributes 120 at weight 1, so weighted time is 5688.
++	m, anchor := lwmaWindow(54970, 12, 9_000_000)
++	p := lwmaChild(anchor, 121, 3_000_000)
++	for i := 1; i < 30; i++ {
++		m.headers[p.Hash()] = p
++		p = lwmaChild(p, 12, 3_000_000)
++	}
++	checkLWMADifficulty(t, NewFaker().CalcDifficulty(m, p.Time+12, p), 2_943_037)
++}
++
++func TestLWMAEmergencyBoundaries(t *testing.T) {
++	engine := NewFaker()
++	for _, tc := range []struct {
++		name          string
++		interval, gap uint64
++		diff, want    int64
++	}{
++		{"119", 12, 119, 3_000_000, 3_000_000},
++		{"120", 12, 120, 3_000_000, 3_000_000},
++		{"121", 12, 121, 3_000_000, 2_975_206},
++		{"1199", 12, 1199, 3_000_000, 300_250},
++		{"1200", 12, 1200, 3_000_000, 300_000},
++		{"1201", 12, 1201, 3_000_000, 300_000},
++		{"upper_clamp_then_scale", 1, 121, 3_000_007, 3_272_734},
++		{"lower_clamp_then_scale", 120, 121, 3_000_007, 2_677_691},
++		{"parent_floor_after_upper_clamp", 1, 2000, 3_000_007, 300_000},
++		{"parent_floor_after_lower_clamp", 120, 1200, 3_000_007, 300_000},
++		{"minimum_wins", 12, 1201, 1_000_000, 131_072},
++		{"just_above_minimum", 12, 1201, 1_310_730, 131_073},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			m, p := lwmaWindow(55000, tc.interval, tc.diff)
++			checkLWMADifficulty(t, engine.CalcDifficulty(m, p.Time+tc.gap, p), tc.want)
++		})
++	}
++}
+diff --git a/consensus/ethash/lwma_batch_test.go b/consensus/ethash/lwma_batch_test.go
+new file mode 100644
+index 0000000..29efa18
+--- /dev/null
++++ b/consensus/ethash/lwma_batch_test.go
+@@ -0,0 +1,94 @@
++package ethash
++
++import (
++	"strings"
++	"testing"
++
++	"github.com/ethereum/go-ethereum/consensus"
++	"github.com/ethereum/go-ethereum/core/types"
++)
++
++func TestLWMABatchMatchesSequential(t *testing.T) {
++	engine := NewFaker()
++	// Start with a stable 12s history and a DB ending at 54998.
++	// At 55000 the candidate gap is 17s, which enters the LWMA window
++	// for 55001 at weight 30. EIP-100 would still return 3M for 55001.
++	m, p := lwmaWindow(54999, 12, 3_000_000)
++	a := lwmaChild(p, 12, 3_000_000)
++	b := lwmaChild(a, 17, 3_000_000)
++	for _, tc := range []struct {
++		name  string
++		diff  int64
++		valid bool
++	}{
++		{"lwma", 2_921_465, true},
++		{"legacy", 3_000_000, false},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			headers := []*types.Header{a, b, lwmaChild(b, 12, tc.diff)}
++			seq, _ := lwmaWindow(54999, 12, 3_000_000)
++			check := func(path string, i int, err error) {
++				t.Helper()
++				if i == 2 && !tc.valid {
++					if err == nil || !strings.Contains(err.Error(), "invalid difficulty") {
++						t.Errorf("%s #55001: got %v, want difficulty error", path, err)
++					}
++				} else if err != nil {
++					t.Errorf("%s #%v: %v", path, headers[i].Number, err)
++				}
++			}
++			for i, h := range headers {
++				check("sequential", i, engine.VerifyHeader(seq, h, false))
++				seq.headers[h.Hash()] = h
++			}
++			abort, results := engine.VerifyHeaders(m, headers, make([]bool, len(headers)))
++			defer close(abort)
++			for i := range headers {
++				check("batch", i, <-results)
++			}
++		})
++	}
++}
++
++func TestLWMAMissingWindowIsUnknownAncestor(t *testing.T) {
++	engine := NewFaker()
++	m, p := lwmaWindow(55000, 1, 3_000_000)
++	delete(m.headers, m.GetHeaderByNumber(54969).Hash())
++	h := lwmaChild(p, 12, 3_000_000) // matches legacy, window is incomplete
++	if err := engine.VerifyHeader(m, h, false); err != consensus.ErrUnknownAncestor {
++		t.Errorf("verify: got %v, want unknown ancestor", err)
++	}
++	if err := engine.Prepare(m, h); err != consensus.ErrUnknownAncestor {
++		t.Errorf("prepare: got %v, want unknown ancestor", err)
++	}
++}
++
++// Compare a full in-memory window with the same headers inserted one by one.
++// Early candidates mix persisted and pending ancestry. The final
++// candidates have no persisted header in their 31-header window.
++func TestLWMABatchSpansWindow(t *testing.T) {
++	engine := NewFaker()
++	m, _ := lwmaWindow(54999, 12, 3_000_000)
++	seq, p := lwmaWindow(54999, 12, 3_000_000)
++	var headers []*types.Header
++	for i := 0; i < 35; i++ {
++		gaps := [...]uint64{12, 17, 12, 121, 9, 14}
++		h := lwmaChild(p, gaps[i%len(gaps)], 0)
++		if err := engine.Prepare(seq, h); err != nil {
++			t.Fatal(err)
++		}
++		if err := engine.VerifyHeader(seq, h, false); err != nil {
++			t.Fatalf("sequential #%v: %v", h.Number, err)
++		}
++		seq.headers[h.Hash()] = h
++		headers = append(headers, h)
++		p = h
++	}
++	abort, results := engine.VerifyHeaders(m, headers, make([]bool, len(headers)))
++	defer close(abort)
++	for _, h := range headers {
++		if err := <-results; err != nil {
++			t.Fatalf("batch #%v: %v", h.Number, err)
++		}
++	}
++}

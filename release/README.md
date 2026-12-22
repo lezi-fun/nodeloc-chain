@@ -1,4 +1,4 @@
-# NodeLoc fork 版 geth（奖励规则）
+# NodeLoc fork 版 geth（奖励与 LWMA）
 
 挖矿必须使用本 fork 版 geth：官方 core-geth 的区块奖励规则与本网络
 不一致，高度 28000 后旧版挖出的块会被网络拒绝。
@@ -17,7 +17,7 @@
 - 改动文件：`params/types/ctypes/ethash_reward.go`（新增 NodeLoc 常量 +
   `EthashBlockReward` 内高度门控覆盖）；新增单元测试
   `params/mutations/rewards_nodeloc_test.go`。
-- 补丁：`nodeloc-reward.patch`（含测试文件，可 `git apply` 到上述 commit）。
+- 当前完整补丁为 `nodeloc-fork.patch`，包含奖励和难度规则。旧版 `nodeloc-reward.patch` 仅供查阅奖励改动，请勿叠加应用。
 - 构建：Go 1.24.5，`CGO_ENABLED=1 go build ./cmd/geth`
   （CGO_ENABLED=0 会因 evmc 包失败）。
 
@@ -47,3 +47,28 @@ sha256（解压后 geth-nodeloc）：
   `4c7fe3c6cd342c6eb6eeff3f6c788cacb6f6dcbd32c8cb8e93c70a91e1d5b63d`
 - Windows 一键包 `NodeLoc-Miner-Windows-v0.3.0.zip` sha256：
   `2b98f3083bcc6c11079c8e49c9a8ba97e677fbb5d9bded3ee85169e5dd926deb`
+
+## LWMA 批量验头修复（源码，尚未发布）
+
+v0.3.0 的批量验头可能查不到同一批次中尚未写入数据库的祖先，导致从第三个头开始错误回退到 EIP-100。当前源码会按哈希和高度查找同批次更早的祖先，再查本地链。chainId 20261212 从候选高度 55000 起使用 LWMA，窗口需要父块在内的 31 个头。
+
+若仍然缺少祖先，Ethash 引擎的 `CalcDifficulty` 返回 `nil`，`Prepare` 和验头路径返回 `consensus.ErrUnknownAncestor`。应补齐历史后重试。激活高度、难度公式和奖励不变。上方 v0.3.0 发布包未包含本次修复。
+
+### 构建与回归测试
+
+从干净的 core-geth 基座根目录执行，假设 NodeLoc 仓库在同级目录。使用 Go 1.24 和 CGO。
+
+```bash
+set -eu
+NLOC="$(cd ../nodeloc-chain && pwd)"
+test "$(git rev-parse HEAD)" = 4720ac33055e8e5482ce2fb6c5ff800aad8a5889
+git apply --check --whitespace=error "$NLOC/release/nodeloc-fork.patch"
+git apply --whitespace=error "$NLOC/release/nodeloc-fork.patch"
+export CGO_ENABLED=1 NODELOC_GENESIS="$NLOC/genesis.json"
+go test -count=1 -run '^Test(LWMA|NodeLoc)' ./consensus/ethash ./params/mutations
+go test -race -count=1 -run '^TestLWMA' ./consensus/ethash
+go test -count=1 -v "$NLOC/tests/lwma_headerchain_test.go"
+go build -o ./build/bin/geth ./cmd/geth
+```
+
+离线回归测试使用 54966 至 55001 的真实出块间隔和难度，其他头字段由测试构造。分别以 1、2、3 个头为一批，检查 54999、55000、55001 既接受正确难度，也拒绝另一算法的值。该测试跳过 PoW 封印校验。
